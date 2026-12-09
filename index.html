@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '198';
+const VERSION = '199';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -365,7 +365,8 @@ const ELTS_GAUCHE = { commune:'Recherche de commune (si placée dans un panneau)
 const ELEM_ID = { commune:'commune-zone', q:'b-q', filtres:'filtres', count:'count', liste:'b-liste', prog:'prog-btn', iti:'iti-btn' };
 const ZONES = { hg:'Haut à gauche', hc:'Haut au centre', hd:'Haut à droite', bg:'Bas à gauche', bc:'Bas au centre', bd:'Bas à droite' };   // où se place l'ensemble des panneaux
 const nDisp = (d, e0) => { d = d || {}; e0 = e0 || {}; const eb = d.borde !== undefined ? d.borde : e0.borde; return { sens:d.sens === 'v' ? 'v' : 'h', pos:ZONES[d.pos] ? d.pos : 'hg', unif:d.unif === true, uw:borne(d.uw, 60, 600), uh:borne(d.uh, 24, 200),
-  bordc:hex(d.bordc !== undefined ? d.bordc : e0.bordc), borde:Math.max(0, Math.min(6, eb === undefined ? 1 : (+eb || 0))), bh:d.bh !== false, bd:d.bd !== false, bb:d.bb !== false, bg:d.bg !== false }; };   // bordure commune des panneaux (reprend celle du premier panneau des anciennes configurations)   // sens : h = côte à côte, v = les uns sous les autres
+  bordc:hex(d.bordc !== undefined ? d.bordc : e0.bordc), borde:Math.max(0, Math.min(6, eb === undefined ? 1 : (+eb || 0))), bh:d.bh !== false, bd:d.bd !== false, bb:d.bb !== false, bg:d.bg !== false,
+  tTaille:Math.max(0, Math.min(40, +(d.tTaille !== undefined ? d.tTaille : e0.tTaille) || 0)), tGras:(d.tGras !== undefined ? d.tGras : e0.tGras) !== false, tItal:(d.tItal !== undefined ? d.tItal : e0.tItal) === true, tCoul:hex(d.tCoul !== undefined ? d.tCoul : e0.tCoul) }; };   // style du titre : le même pour tous les panneaux (reprend celui du premier panneau des anciennes configurations)   // bordure commune des panneaux (reprend celle du premier panneau des anciennes configurations)   // sens : h = côte à côte, v = les uns sous les autres
 const borne = (v, mn, mx) => +v ? Math.max(mn, Math.min(mx, +v)) : 0;   // 0 = automatique
 const ACTIONS = ['iti', 'prog'];
 const estAction = en => !!(en.pliable && en.titre && en.elts.length === 1 && ACTIONS.includes(en.elts[0]));   // éléments qui sont eux-mêmes un bouton d'action : seul dans un panneau, il devient le bouton du panneau
@@ -373,10 +374,9 @@ const OUV = { bas:'Sous le bouton', droite:'À droite de l’écran', gauche:'À
 const nEncart = (e, i) => { e = e || {}; const elts = (Array.isArray(e.elts) ? e.elts : []).filter((k, j, t) => ELTS_GAUCHE[k] && t.indexOf(k) === j); return {
   id:String(e.id || 'e' + (i + 1)).replace(/[^\w-]/g, '').slice(0, 20) || 'e' + (i + 1), titre:((e.ico ? String(e.ico).slice(0, 8) + ' ' : '') + String(e.titre ?? '')).slice(0, 80), pliable:e.pliable !== false, ouvD:e.ouvD === true, ouv:OUV[e.ouv] ? e.ouv : elts.includes('filtres') ? 'bas' : 'droite',
   larg:borne(e.larg, 80, 800), haut:borne(e.haut, 40, 1200), fond:e.fond !== false, fondc:hex(e.fondc), ombre:e.ombre !== false,
-  tTaille:Math.max(0, Math.min(40, +e.tTaille || 0)), tGras:e.tGras !== false, tItal:e.tItal === true, tCoul:hex(e.tCoul),
   elts }; };
 const encartsDef = () => [   // blocs de départ
-  { id:'e1', titre:'Filtres', elts:['commune', 'q', 'filtres', 'count'] }, { id:'e2', titre:'Liste des points ({n})', elts:['liste'] }, { id:'e4', titre:'Outils', elts:['iti'] }];
+  { id:'e1', titre:'Explorateur de données et filtres', elts:['commune', 'q', 'filtres', 'count', 'liste'] }, { id:'e4', titre:'Outils', elts:['iti'] }];
 const normEncarts = a => {   // identifiants uniques ; un élément n'est que dans un seul bloc (le premier)
   const vus = new Set(), ids = new Set();
   return (Array.isArray(a) ? a : encartsDef()).map(nEncart).map(e => { while (ids.has(e.id)) e.id += 'x'; ids.add(e.id); e.elts = e.elts.filter(k => !vus.has(k) && vus.add(k)); return e; });
@@ -414,7 +414,7 @@ const nFiltre = f => { f = f || {}; return { menu:f.menu === true, bt:f.bt !== f
 const nInd = i => {
   i = i || {};
   let pal = Array.isArray(i.paliers) && i.paliers.length ? i.paliers.map(p => ({ de:Math.max(0, Math.min(1000, +p.de || 0)), couleur:hex(p.couleur) || '#2a9d8f' }))
-    : [{ de:0, couleur:'#e1000f' }, { de:50, couleur:'#f4821f' }, { de:80, couleur:'#2a9d8f' }];
+    : [{ de:0, couleur:'#000091' }];   // une seule couleur au départ ; la personne ajoute des paliers si elle veut
   pal.sort((a, b) => a.de - b.de); pal[0].de = 0;
   const r = { o:i.o === true, nom:String(i.nom || ''), tab:String(i.tab || ''), cn:String(i.cn || ''), cv:'', mode:i.mode === 'tel' ? 'tel' : 'barre', cvs:[], grp:String(i.grp || ''),   // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
     texte:String(i.texte || ''), reste:i.reste === true, couleurReste:hex(i.couleurReste) || '#e1000f', leg:i.leg !== false && i.legPal !== false, val:['deux', 'ok', 'reste', 'rien'].includes(i.val) ? i.val : 'deux', etiq:i.etiq === true, libOk:String(i.libOk || ''), libReste:String(i.libReste || ''), paliers:pal };
@@ -752,7 +752,7 @@ function dessinerEncarts() {   // range les éléments dans leurs encarts (recon
     sec.style.cssText = st.filter(Boolean).join(';');
     if (en.titre) {
       const t = document.createElement(bouton ? 'button' : 'div');
-      t.className = 'enc-t'; t.style.cssText = `font-weight:${en.tGras ? 700 : 400};font-style:${en.tItal ? 'italic' : 'normal'}${en.tTaille ? ';font-size:' + en.tTaille + 'px' : ''}${en.tCoul ? ';color:' + en.tCoul : ''}`;
+      t.className = 'enc-t'; t.style.cssText = `font-weight:${cfg.disposition.tGras ? 700 : 400};font-style:${cfg.disposition.tItal ? 'italic' : 'normal'}${cfg.disposition.tTaille ? ';font-size:' + cfg.disposition.tTaille + 'px' : ''}${cfg.disposition.tCoul ? ';color:' + cfg.disposition.tCoul : ''}`;
       if (estAction(en)) {   // un seul bouton d'action dans le panneau : le bouton du panneau le déclenche directement
         t.type = 'button'; t.id = 'enc-a-' + en.id; t.textContent = iconeEnc(en) + titreEnc(en); t.addEventListener('click', () => { ouvrirEnc(null); lancerAction(en.elts[0]); });
       }
@@ -1721,8 +1721,7 @@ function blocEncarts() {
       ${direct ? '' : e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('') ? `<div class="rg-sous">Boutons dans ce panneau</div>${e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('')}` : ''}
       ${sd('sd:' + e.id + ':app', 'Apparence du bouton', `      <div class="rg-sous">Cadre</div>
       <div class="rg-l2">${ck('fond', 'Fond')}${coul('fondc', '#ffffff', 'Couleur du fond')}${ck('ombre', 'Ombre')}</div>
-      <div class="rg-sous">Titre</div>
-      <div class="rg-l2">${ck('tGras', 'Gras')}${ck('tItal', 'Italique')}<label>Taille ${num('tTaille', 40, 'auto')} px</label><label>Couleur ${coul('tCoul', '#161616', 'Couleur du titre')}</label></div>`)}
+`)}
       <div class="rg-sous">Contenu (dans l’ordre d’affichage)</div><ul>${els || '<li class="vide">Aucun élément : le panneau restera vide et caché.</li>'}</ul>${menuAjout('en' + i, autres, 'en-el-add', 'Ajouter un élément')}`;
     return `<li>${rgd('el', '', `data-e="enc:${e.id}"`, elOuverts.has('enc:' + e.id), `<span class="rg-nom">${esc(e.titre || 'Panneau sans titre')}</span>${GEAR}${btns}`, corps)}</li>`;
   }).join('');
@@ -1732,6 +1731,8 @@ function blocEncarts() {
     <div class="rg-sous">Bordure des panneaux</div>
     <div class="rg-l2"><input type="color" ${D2} data-f="bordc" value="${dp.bordc || '#dddddd'}" aria-label="Couleur de la bordure"><label>Épaisseur <input type="number" min="0" max="6" ${D2} data-f="borde" value="${dp.borde}" style="width:60px"> px</label></div>
     <div class="rg-l2">${[['bh', 'haut'], ['bd', 'droite'], ['bb', 'bas'], ['bg', 'gauche']].map(([k, t]) => `<label><input type="checkbox" ${D2} data-f="${k}"${dp[k] ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+    <div class="rg-sous">Titre des panneaux</div>
+    <div class="rg-l2"><label><input type="checkbox" ${D2} data-f="tGras"${dp.tGras ? ' checked' : ''}> Gras</label><label><input type="checkbox" ${D2} data-f="tItal"${dp.tItal ? ' checked' : ''}> Italique</label><label>Taille <input type="number" min="0" max="40" ${D2} data-f="tTaille" value="${dp.tTaille || ''}" placeholder="auto" style="width:70px"> px</label><label>Couleur <input type="color" ${D2} data-f="tCoul" value="${dp.tCoul || '#161616'}" aria-label="Couleur du titre"></label></div>
     <label><input type="checkbox" ${D2} data-f="unif"${dp.unif ? ' checked' : ''}> Même taille pour tous les boutons</label>
     ${dp.unif ? `<div class="rg-l2"><label>Largeur <input type="number" min="60" max="600" ${D2} data-f="uw" value="${dp.uw || ''}" placeholder="auto" style="width:80px"> px</label><label>Hauteur <input type="number" min="24" max="200" ${D2} data-f="uh" value="${dp.uh || ''}" placeholder="auto" style="width:80px"> px</label></div>` : ''}</section>
     <section><h3>Panneaux</h3><p class="vide note">Chaque panneau est indépendant. ▲ ▼ changent l’ordre (de gauche à droite), ⚙ ouvre ses réglages.</p>
@@ -1968,7 +1969,7 @@ const CLES_ONGLET = { points:['taille', 'regroupement', 'distance_m', ...cleLib(
 function dessiner() {
   const y = (modal.querySelector('.rg-corps') || {}).scrollTop || 0, av = avertOnglet();
   modal.innerHTML = `<div class="rg-onglet-reduit"><button type="button" data-a="reduire" aria-label="Rouvrir les réglages">⚙ Réglages ▸</button></div><div class="rg-boite" role="dialog" aria-label="Configurer le widget"><div class="rg-tete"><h2>Configurer le widget <small class="rg-ver">version ${VERSION}</small></h2><span id="rg-etat" class="rg-etat">${esc(etatSauv)}</span>${btn('reduire', '', '◂ Réduire', 'Réduire pour voir toute la carte')}${btn('fermer', '', 'Fermer')}</div>
-    <div class="rg-onglets" role="tablist">${[['points', 'Points'], ['popup', 'Popup et fiche'], ['filtres', 'Filtres'], ['encarts', 'Panneaux'], ['messages', 'Messages'], ['prog', 'Autres éléments'], ['iti', 'Itinéraire'], ['barre', 'Barre de boutons'], ['general', 'Général']].map(([k, t]) => `<button type="button" role="tab" data-a="onglet" data-t="${k}" aria-pressed="${onglet === k}" aria-selected="${onglet === k}">${t}${av[k] ? ` <span class="warn" title="Réglages incomplets">⚠ ${av[k]}</span>` : ''}</button>`).join('')}</div>
+    <div class="rg-onglets" role="tablist">${[['points', 'Points'], ['popup', 'Popup et fiche'], ['filtres', 'Filtres'], ['encarts', 'Panneaux'], ['iti', 'Itinéraire'], ['prog', 'Autres éléments'], ['barre', 'Barre de boutons'], ['messages', 'Bande d’informations'], ['general', 'Général']].map(([k, t]) => `<button type="button" role="tab" data-a="onglet" data-t="${k}" aria-pressed="${onglet === k}" aria-selected="${onglet === k}">${t}${av[k] ? ` <span class="warn" title="Réglages incomplets">⚠ ${av[k]}</span>` : ''}</button>`).join('')}</div>
     <div class="rg-corps">${erreurAcces ? `<p style="color:#e1000f;font-size:13px">Impossible de lire toutes les colonnes : vérifiez que le widget est en « Accès complet » dans le panneau de droite de Grist.</p>` : ''}${picker ? blocPicker() : (AIDES_ONGLET[onglet] ? `<p class="rg-aide">${AIDES_ONGLET[onglet]}</p>` : '') + contenuOnglet() + (onglet === 'popup' ? '' : `<div class="rg-pied-onglet"><button type="button" data-a="reset">Réinitialiser cet onglet</button></div>`)}</div></div>`;
   modal.querySelector('.rg-corps').scrollTop = y;
   modal.querySelectorAll('summary, .rg-simple').forEach(x => { if (poigneeDe(x)) { x.draggable = true; x.dataset.dnd = '1'; x.title = 'Glisser pour changer l’ordre'; } });
@@ -2042,7 +2043,7 @@ modal.addEventListener('click', e => {
     case 'cdel': cfg.regles[r].si.splice(k, 1); break;
     case 'ms-prev': msgTxt = msgTexte(); if (msgTxt) afficherMessage(); else bandeau('Aucun message : choisissez une table et une colonne contenant du texte.'); return;
     case 'rc-add': cfg.recherche.cols.push({ c:'', nom:'' }); break;
-    case 'pp-add': { const X = cfg.prog.inds[i], l = X.paliers[X.paliers.length - 1]; X.paliers.push({ de:Math.min(1000, l.de + 10), couleur:'#2a9d8f' }); break; }
+    case 'pp-add': { const X = cfg.prog.inds[i], l = X.paliers[X.paliers.length - 1]; X.paliers.push({ de:X.paliers.length === 1 ? 50 : Math.min(1000, l.de + 10), couleur:'#2a9d8f' }); break; }
     case 'pp-del': { const X = cfg.prog.inds[i]; if (X.paliers.length > 1) X.paliers.splice(+b.dataset.j, 1); break; }
     case 'pg-add': { cfg.prog.pages.push(nPage({ nom:'', o:true }, cfg.prog.pages.length)); break; }
     case 'pi-add': { const g = cfg.prog.pages[i]; if (g) { g.elts.push(nInd({ nom:'Nouvel élément', o:true })); g.o = true; } break; }
