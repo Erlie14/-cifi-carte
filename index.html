@@ -34,7 +34,7 @@
   /* Panneaux */
   .panel { background:var(--paper); border:1px solid var(--line); border-radius:0; box-shadow:0 2px 8px #0002; padding:10px; font-size:13px; }
   .panel input[type=search] { width:210px; box-sizing:border-box; padding:7px 9px; font:inherit; border:1px solid var(--line); border-radius:0; }
-  .panel .count { margin-top:6px; color:var(--muted); line-height:1.4; }
+  .panel .count { margin-top:6px; color:var(--ink); line-height:1.4; }
   #flt-raz:not([hidden]) { display:block; margin-top:8px !important; }
   .panel button.link { margin-top:4px; padding:0; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; }
   .legend button { display:flex; align-items:center; gap:8px; width:100%; padding:5px 6px; margin:1px 0; font:inherit; text-align:left;
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '192';
+const VERSION = '193';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -376,7 +376,7 @@ const nEncart = (e, i) => { e = e || {}; const elts = (Array.isArray(e.elts) ? e
   tTaille:Math.max(0, Math.min(40, +e.tTaille || 0)), tGras:e.tGras !== false, tItal:e.tItal === true, tCoul:hex(e.tCoul),
   elts }; };
 const encartsDef = () => [   // blocs de départ
-  { id:'e1', titre:'Filtres', elts:['commune', 'q', 'filtres', 'count'] }, { id:'e2', titre:'Liste des points', elts:['liste'] }, { id:'e3', titre:'Indicateurs', elts:['prog'] }, { id:'e4', titre:'Outils', elts:['iti'] }];
+  { id:'e1', titre:'Filtres', elts:['commune', 'q', 'filtres', 'count'] }, { id:'e2', titre:'Liste des points ({n})', elts:['liste'] }, { id:'e4', titre:'Outils', elts:['iti'] }];
 const normEncarts = a => {   // identifiants uniques ; un élément n'est que dans un seul bloc (le premier)
   const vus = new Set(), ids = new Set();
   return (Array.isArray(a) ? a : encartsDef()).map(nEncart).map(e => { while (ids.has(e.id)) e.id += 'x'; ids.add(e.id); e.elts = e.elts.filter(k => !vus.has(k) && vus.add(k)); return e; });
@@ -386,7 +386,7 @@ const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '';
 const nEnt = h => { h = h || {}; return { titre:h.titre || '', sous:(Array.isArray(h.sous) ? h.sous : h.sous ? [h.sous] : []).map(x => String(x || '')), etiq:h.etiq !== false, fond:['neutre', 'point', 'perso'].includes(h.fond) ? h.fond : 'neutre', fondc:hex(h.fondc) || '#f6f8fb', txtc:hex(h.txtc), taille:+h.taille || 0 }; };
 const nDef = d => { d = d || {}; return { couleur:hex(d.couleur) || DEFAUT.couleur, forme:FORMES.includes(d.forme) ? d.forme : DEFAUT.forme, bordc:hex(d.bordc) || DEFAUT.bordc, borde:(d.borde === undefined || d.borde === null || isNaN(+d.borde)) ? DEFAUT.borde : Math.max(0, Math.min(8, +d.borde)) }; };
 const BARRE_POS = { 'Haut au centre':'hc', 'Haut à gauche':'hg', 'Haut à droite':'hd', 'Bas au centre':'bc', 'Bas à gauche':'bg', 'Bas à droite':'bd' };
-const BOUTONS_DEF = [{ id:'zoomin', on:true, txt:'', ti:'Zoomer' }, { id:'zoomout', on:true, txt:'', ti:'Dézoomer' }, { id:'legende', on:true, txt:'', ti:'Légende' }, { id:'liste', on:false, txt:'', ti:'Liste des points' }, { id:'iti', on:false, txt:'', ti:'Préparer un itinéraire' }, { id:'prog', on:false, txt:'', ti:'Voir les indicateurs' }, { id:'commune', on:false, txt:'', ti:'Rechercher une commune' }];
+const BOUTONS_DEF = [{ id:'zoomin', on:true, txt:'', ti:'Zoomer' }, { id:'zoomout', on:true, txt:'', ti:'Dézoomer' }, { id:'legende', on:true, txt:'', ti:'Légende' }, { id:'liste', on:false, txt:'', ti:'Liste des points' }, { id:'iti', on:false, txt:'', ti:'Préparer un itinéraire' }, { id:'prog', on:true, txt:'', ti:'Voir les indicateurs' }, { id:'commune', on:false, txt:'', ti:'Rechercher une commune' }];
 const ICONES_BARRE = { zoomin:'+', zoomout:'−', iti:'🧭', prog:'📊', liste:'☰', commune:'📍', legende:'<svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6-11-6zm0 13.2L3.7 10.7 1 12.2l11 6 11-6-2.7-1.5L12 15.2zm0 4L3.7 14.7 1 16.2l11 6 11-6-2.7-1.5L12 19.2z"/></svg>' };
 const nBarre = b => {
   b = b || {}; const sv = Array.isArray(b.boutons) ? b.boutons : [], out = [];
@@ -719,7 +719,7 @@ function ouvrirEnc(id) {   // ouvre un panneau (null : tout fermer). Les autres 
 }
 function fermerEnc(id) { const avant = aFiltres(); encOuverts.delete(id); const c = cfg.encarts.find(x => x.id === id), lie = c && c.elts.includes('filtres') && blocListeAvecFiltres(id); if (lie) encOuverts.delete(lie.id);   // la liste ouverte avec les filtres se ferme avec eux
   encOuvert = [...encOuverts].pop() || null; if (avant && !aFiltres()) listeBarre(false); majEnc(); }
-const titreEnc = en => en.titre.replace(/\{n\}/g, nbVis).replace(/\{total\}/g, nbTot);   // {n} : points affichés, {total} : tous les points
+const titreEnc = en => en.titre.replace(/\{\(n\)\}/g, '(' + nbVis + ')').replace(/\{n\}/g, nbVis).replace(/\{total\}/g, nbTot);   // {n} : points affichés, {total} : tous les points
 function majTitres() {   // met à jour les titres qui contiennent {n} ou {total}
   cfg.encarts.forEach(en => { const b = document.getElementById('enc-b-' + en.id), h = document.getElementById('enc-h-' + en.id); if (b) b.textContent = (encOuverts.has(en.id) ? '▾ ' : '▸ ') + titreEnc(en); if (h) h.textContent = titreEnc(en); });
   majFleches();
@@ -858,7 +858,7 @@ function filtresParDefaut() {   // sans « Tous », la première valeur d'une li
   filtresDefs.forEach(f => { if (f.type === 'unique' && f.tous === false) { const v = valsDe(f.c); if (v.length && !(filtreSel[f.c] && filtreSel[f.c].length)) filtreSel[f.c] = [v[0]]; } });
 }
 function filtresBloc() {   // titre « Filtres » pliable, qui contient les filtres comme sous-éléments
-  const pliable = opt('filtres_titre_on', true) !== false, html = fl => fl.map(f => filtreHtml(f)).join('');
+  const pliable = opt('filtres_titre_on', false) === true, html = fl => fl.map(f => filtreHtml(f)).join('');
   const corps = html(filtresDefs.filter(f => !(pliable && f.hors))), dehors = pliable ? html(filtresDefs.filter(f => f.hors)) : '';
   const raz = filtresDefs.length ? '<button type="button" class="link" id="flt-raz" hidden>✕ Réinitialiser les filtres</button>' : '';
   if (!pliable || !corps) return corps + dehors + raz;
@@ -1160,7 +1160,7 @@ function construire() {
   if (legCats.length && presents.has(-1)) legCats.push({ k:'r-1', label:'Autres', couleur:cfg.defaut.couleur, forme:cfg.defaut.forme, emoji:'', bordc:cfg.defaut.bordc, borde:cfg.defaut.borde, pulse:null, coin:null });
   majLegende();
 
-  const defSig = JSON.stringify([opt('filtres_titre_on', true), optBrut('filtres_titre', 'Filtres'), opt('ico_filtres', opt('filtres_ico', '')), opt('filtres_ouvert', true), opt('filtres_sous_ouvert', false)]);
+  const defSig = JSON.stringify([opt('filtres_titre_on', false), optBrut('filtres_titre', 'Filtres'), opt('ico_filtres', opt('filtres_ico', '')), opt('filtres_ouvert', true), opt('filtres_sous_ouvert', false)]);
   if (defSig !== sigFiltresDef) { sigFiltresDef = defSig; etatFiltres.clear(); filtresSecOuvert = opt('filtres_ouvert', true) !== false; sigFiltres = ''; }
   const sig = JSON.stringify(filtresDefs.map(f => [f.c, f.nom, f.type, f.oui, f.non, f.fond, f.coul, f.gras, f.bouton, f.hors, f.aide, f.ital, f.tous, f.tousTxt, (f.type === 'oui' || f.type === 'curseur') ? 0 : valsDe(f.c)]));
   Object.keys(filtreSel).forEach(c => { const df = filtresDefs.find(f => f.c === c); if (!df) delete filtreSel[c]; else if (df.type !== 'oui' && df.type !== 'curseur') filtreSel[c] = (filtreSel[c] || []).filter(v => valsDe(c).includes(v)); });
@@ -1776,6 +1776,7 @@ function blocRecherche() {
     <p class="vide note nh">Le nom du point est toujours inclus dans la recherche. Avec plusieurs mots, tous doivent être trouvés.</p>${blocElt('q')}`;
 }
 function blocFiltres() {
+  const tOn = opt('filtres_titre_on', false) === true;
   return `<section><h3>Recherche de commune</h3>${blocElt('commune')}
     ${lig('Emplacement', selectHtml('data-a="commune-pos"', [['filtres', 'Avec les filtres'], ['barre', 'Dans la barre de boutons']], barreOn('commune') ? 'barre' : 'filtres'), ' rg-lgl')}
     ${optCase('commune_filtre', 'Ne garder que les points situés dans la commune')}${optCase('commune_contour', 'Tracer le contour de la commune sur la carte')}</section>
@@ -1791,15 +1792,14 @@ function blocFiltres() {
       ${f.type === 'multi' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="menu"${f.menu ? ' checked' : ''}> Afficher en liste déroulante</label><label><input type="checkbox" ${A} data-f="bt"${f.bt ? ' checked' : ''}> Afficher les boutons Tous / Aucun</label></div>` : ''}
       ${f.type === 'unique' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="tous"${f.tous ? ' checked' : ''}> Proposer une entrée « Tous »</label>${f.tous ? `<input type="text" ${A} data-f="tousTxt" value="${esc(f.tousTxt)}" placeholder="Tous" style="max-width:120px" aria-label="Texte de l’entrée Tous">` : '<span class="vide" style="font-size:12px">La première valeur est alors sélectionnée.</span>'}</div>` : ''}
       <div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol (facultatif)" aria-label="Aide au survol"></div>
-      <div class="rg-l2"><label><input type="checkbox" ${A} data-f="hors"${f.hors ? ' checked' : ''}> Toujours visible (reste affiché quand « Filtres » est plié)</label></div>
+      ${tOn ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="hors"${f.hors ? ' checked' : ''}> Toujours visible (reste affiché quand « Filtres » est plié)</label></div>` : ''}
       <div class="rg-l2"><label><input type="checkbox" ${A} data-f="fond-on"${f.fond ? ' checked' : ''}> Fond</label><input type="color" ${A} data-f="fond" value="${f.fond || '#fff3bf'}"${f.fond ? '' : ' disabled'} aria-label="Couleur du fond"><label><input type="checkbox" ${A} data-f="coul-on"${f.coul ? ' checked' : ''}> Couleur du texte</label><input type="color" ${A} data-f="coul" value="${f.coul || '#161616'}"${f.coul ? '' : ' disabled'} aria-label="Couleur du texte"><label>Style ${selFonte(`${A} data-f="fonte"`, f.gras, f.ital)}</label></div>`); }).join('')}
     <button type="button" class="rg-ajout" data-a="fl-add">+ Ajouter un filtre</button></section>
-    <section><h3>Titre des filtres</h3>${blocElt('filtres')}</section>
     <section><h3>Présentation des filtres</h3>
     <label>Hauteur maximale des listes dépliées <input type="number" min="0" max="1500" data-o="liste_max" data-zero="1" value="${+opt('liste_max', 0) || ''}" placeholder="aucune limite" style="width:120px"> px</label>
-    <label><input type="checkbox" data-o="filtres_titre_on"${opt('filtres_titre_on', true) !== false ? ' checked' : ''}> Afficher un titre pliable au-dessus des filtres</label>
-    <label><input type="checkbox" data-o="filtres_ouvert"${opt('filtres_ouvert', true) !== false ? ' checked' : ''}> Section dépliée par défaut</label>
-    <label><input type="checkbox" data-o="filtres_sous_ouvert"${opt('filtres_sous_ouvert', false) === true ? ' checked' : ''}> Sous-sections (chaque filtre à cases) dépliées par défaut</label>${blocStyleTexte('filtre')}${blocStyleTexte('valeurs')}</section>`;
+    <label><input type="checkbox" data-o="filtres_titre_on"${tOn ? ' checked' : ''}> Afficher un titre pliable au-dessus des filtres</label>
+    ${tOn ? `<label><input type="checkbox" data-o="filtres_ouvert"${opt('filtres_ouvert', true) !== false ? ' checked' : ''}> Section dépliée par défaut</label>` : ''}
+    <label><input type="checkbox" data-o="filtres_sous_ouvert"${opt('filtres_sous_ouvert', false) === true ? ' checked' : ''}> Sous-sections (chaque filtre à cases) dépliées par défaut</label>${blocStyleTexte('filtre')}${blocStyleTexte('valeurs')}</section>${tOn ? `<section><h3>Titre des filtres</h3>${blocElt('filtres')}</section>` : ''}`;
 }
 function blocProg() {
   const P = cfg.prog, selV = (at, v, vide) => selectHtml(at, colsOpt(allCols), v, vide);
