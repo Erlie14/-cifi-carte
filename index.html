@@ -224,6 +224,8 @@
   .enc-p { box-sizing:border-box; padding:10px; overflow:auto; max-width:100%; pointer-events:auto; }
   .enc-p.ouv-bas { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:5; max-width:calc(100vw - 20px); max-height:70vh; border:2px solid #9a9a9a; padding-bottom:10px; box-shadow:0 4px 14px #0003; }
   .enc-p.ouv-bas.vers-haut { top:auto; bottom:calc(100% + 6px); } .enc-p.ouv-bas.ar { left:auto; right:0; }
+  .enc-p.ouv-bas.cote { top:0; left:calc(100% + 6px); } .enc-p.ouv-bas.cote.vers-haut { top:auto; bottom:0; } .enc-p.ouv-bas.cote.ar { left:auto; right:calc(100% + 6px); }     .zone-enc.v > .enc-bouton { align-self:stretch; } .zone-enc.v > .enc-bouton > .enc-t { width:100%; text-align:left; }   /* les uns sous les autres, les boutons ont la même largeur : le contenu ouvert à côté ne recouvre aucun bouton */
+  /* panneaux les uns sous les autres : le contenu s'ouvre à côté du bouton, vers l'intérieur de la carte */
   .enc-p.ouv-droite, .enc-p.ouv-gauche { display:none; position:absolute; top:0; bottom:0; box-shadow:0 0 18px #0003; } .enc-p.ouv-droite { right:0; } .enc-p.ouv-gauche { left:0; }
   .enc-p.ouvert { display:block; } .enc-p.ouv-droite.ouvert, .enc-p.ouv-gauche.ouvert { display:flex; flex-direction:column; }
   .enc-p.ouv-droite > .enc-c, .enc-p.ouv-gauche > .enc-c { flex:1; min-height:0; overflow:auto; }   /* en volet, la liste des points occupe toute la hauteur */
@@ -310,7 +312,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '204';
+const VERSION = '205';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -359,7 +361,7 @@ const nRegle = r => {
     bulle:{ t:b.t === 'coin' ? 'coin' : '', src:b.src || '', e:b.e || '', c:b.c || '', couleur:hc(b.couleur), nf:b.nf === true, f:['carre', 'arrondi', 'rond'].includes(b.f) ? b.f : 'carre' },
     pulse:{ on:pu.on === true, couleur:hc(pu.couleur), rythme:['lent', 'normal', 'rapide'].includes(pu.rythme) ? pu.rythme : 'normal' } };
 };
-const ELTS_GAUCHE = { commune:'Recherche de commune (si placée dans un panneau)', q:'Recherche par nom', filtres:'Filtres', count:'Nombre de points affichés', liste:'Liste des points', iti:'Bouton « Préparer un itinéraire »', prog:'Bouton « Autres éléments »' };
+const ELTS_GAUCHE = { commune:'Recherche de commune (si placée dans un panneau)', q:'Recherche par nom', filtres:'Filtres', count:'Nombre de points affichés', liste:'Liste des points', iti:'Bouton « Préparer un itinéraire »', prog:'Bouton « Suivi »' };
 // Encarts en haut de la carte : chacun a un titre, un cadre, un style et la liste des éléments qu'il contient (dans l'ordre).
 
 const ELEM_ID = { commune:'commune-zone', q:'b-q', filtres:'filtres', count:'count', liste:'b-liste', prog:'prog-btn', iti:'iti-btn' };
@@ -370,7 +372,8 @@ const nDisp = (d, e0) => { d = d || {}; e0 = e0 || {}; const eb = d.borde !== un
 const borne = (v, mn, mx) => +v ? Math.max(mn, Math.min(mx, +v)) : 0;   // 0 = automatique
 const ACTIONS = ['iti', 'prog'];
 const estAction = en => !!(en.pliable && en.titre && en.elts.length === 1 && ACTIONS.includes(en.elts[0]));   // éléments qui sont eux-mêmes un bouton d'action : seul dans un panneau, il devient le bouton du panneau
-const OUV = { bas:'Sous le bouton', droite:'À droite de l’écran', gauche:'À gauche de l’écran' };   // où s'ouvre le contenu d'un panneau en « format bouton »
+const OUV = { bas:'Sous ou à côté du bouton', droite:'Volet à droite de l’écran', gauche:'Volet à gauche de l’écran' };
+const ouvChoix = sens => [['bas', sens === 'v' ? 'À côté du bouton' : 'Sous le bouton'], ['droite', OUV.droite], ['gauche', OUV.gauche]];   // avec des panneaux côte à côte le contenu s'ouvre sous le bouton ; les uns sous les autres, à côté (sinon il recouvrirait le bouton suivant)   // où s'ouvre le contenu d'un panneau en « format bouton »
 const nEncart = (e, i) => { e = e || {}; const elts = (Array.isArray(e.elts) ? e.elts : []).filter((k, j, t) => ELTS_GAUCHE[k] && t.indexOf(k) === j); return {
   id:String(e.id || 'e' + (i + 1)).replace(/[^\w-]/g, '').slice(0, 20) || 'e' + (i + 1), titre:((e.ico ? String(e.ico).slice(0, 8) + ' ' : '') + String(e.titre ?? '')).slice(0, 80), pliable:e.pliable !== false, ouvD:e.ouvD === true, ouv:OUV[e.ouv] ? e.ouv : elts.includes('filtres') ? 'bas' : 'droite',
   larg:borne(e.larg, 80, 800), haut:borne(e.haut, 40, 1200), fond:e.fond !== false, fondc:hex(e.fondc), ombre:e.ombre !== false,
@@ -381,12 +384,12 @@ const normEncarts = a => {   // identifiants uniques ; un élément n'est que da
   const vus = new Set(), ids = new Set();
   return (Array.isArray(a) ? a : encartsDef()).map(nEncart).map(e => { while (ids.has(e.id)) e.id += 'x'; ids.add(e.id); e.elts = e.elts.filter(k => !vus.has(k) && vus.add(k)); return e; });
 };
-const LIB = { q:['lib_q', 'Rechercher un nom…'], liste:['lib_liste', 'Afficher la liste des points'], iti:['lib_iti', 'Préparer un itinéraire'], prog:['lib_prog', 'Autres éléments'], commune:['lib_commune', 'Aller à une commune…'] };
+const LIB = { q:['lib_q', 'Rechercher un nom…'], liste:['lib_liste', 'Afficher la liste des points'], iti:['lib_iti', 'Préparer un itinéraire'], prog:['lib_prog', 'Suivi'], commune:['lib_commune', 'Aller à une commune…'] };
 const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '';
 const nEnt = h => { h = h || {}; return { titre:h.titre || '', sous:(Array.isArray(h.sous) ? h.sous : h.sous ? [h.sous] : []).map(x => String(x || '')), etiq:h.etiq !== false, fond:['neutre', 'point', 'perso'].includes(h.fond) ? h.fond : 'neutre', fondc:hex(h.fondc) || '#f6f8fb', txtc:hex(h.txtc), taille:+h.taille || 0 }; };
 const nDef = d => { d = d || {}; return { couleur:hex(d.couleur) || DEFAUT.couleur, forme:FORMES.includes(d.forme) ? d.forme : DEFAUT.forme, bordc:hex(d.bordc) || DEFAUT.bordc, borde:(d.borde === undefined || d.borde === null || isNaN(+d.borde)) ? DEFAUT.borde : Math.max(0, Math.min(8, +d.borde)) }; };
 const BARRE_POS = { 'Haut au centre':'hc', 'Haut à gauche':'hg', 'Haut à droite':'hd', 'Bas au centre':'bc', 'Bas à gauche':'bg', 'Bas à droite':'bd' };
-const BOUTONS_DEF = [{ id:'zoomin', on:true, txt:'', ti:'Zoomer' }, { id:'zoomout', on:true, txt:'', ti:'Dézoomer' }, { id:'legende', on:true, txt:'', ti:'Légende' }, { id:'liste', on:false, txt:'', ti:'Liste des points' }, { id:'iti', on:false, txt:'', ti:'Préparer un itinéraire' }, { id:'prog', on:true, txt:'', ti:'Autres éléments' }, { id:'commune', on:false, txt:'', ti:'Rechercher une commune' }];
+const BOUTONS_DEF = [{ id:'zoomin', on:true, txt:'', ti:'Zoomer' }, { id:'zoomout', on:true, txt:'', ti:'Dézoomer' }, { id:'legende', on:true, txt:'', ti:'Légende' }, { id:'liste', on:false, txt:'', ti:'Liste des points' }, { id:'iti', on:false, txt:'', ti:'Préparer un itinéraire' }, { id:'prog', on:true, txt:'', ti:'Suivi' }, { id:'commune', on:false, txt:'', ti:'Rechercher une commune' }];
 const ICONES_BARRE = { zoomin:'+', zoomout:'−', iti:'🧭', prog:'📊', liste:'☰', commune:'📍', legende:'<svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 15h-2.4v-6.5h2.4V17zM12 9.3a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>' };
 const nBarre = b => {
   b = b || {}; const sv = Array.isArray(b.boutons) ? b.boutons : [], out = [];
@@ -587,7 +590,7 @@ haut.onAdd = () => {
   const d = L.DomUtil.create('div', ''); d.id = 'support';   // les panneaux sont construits par dessinerEncarts() ; en attendant, tous les éléments sont rangés dans la réserve cachée
   d.innerHTML = `<div id="reserve" hidden><div id="commune-zone"></div><div id="b-q" class="b-q"><input type="search" id="q" placeholder="Rechercher un nom…" aria-label="Rechercher un point"><div id="q-sug" class="sug" role="listbox" style="display:none"></div></div><div id="filtres"></div><div class="count" id="count"></div>
     <div id="b-liste"><button class="link" id="liste-btn" type="button" aria-expanded="false">Afficher la liste des points</button><div id="liste" style="display:none"></div></div>
-    <button class="link" id="prog-btn" type="button">📊 Autres éléments</button><button class="link" id="iti-btn" type="button">🧭 Préparer un itinéraire</button>
+    <button class="link" id="prog-btn" type="button">📊 Suivi</button><button class="link" id="iti-btn" type="button">🧭 Préparer un itinéraire</button>
     <div class="legend" id="legende"></div></div><div id="cfg-secours" class="panel"></div>`;
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
   d.querySelector('#q').addEventListener('input', e => { recherche = sansAccent(e.target.value.trim()); sugIdx = -1; appliquerFiltres(); majSug(); });
@@ -763,7 +766,7 @@ function dessinerEncarts() {   // range les éléments dans leurs encarts (recon
     if (!direct) en.elts.forEach((k, i) => { const e = document.getElementById(ELEM_ID[k]); if (e) { e.style.order = i; corps.appendChild(e); hotesEnc[k] = corps; } });
     if (direct) { /* rien à ouvrir */ } else if (bouton) {
       const p = document.createElement('div'), bord = en.ouv !== 'bas';
-      p.id = 'enc-p-' + en.id; p.className = 'enc-p ouv-' + en.ouv + (dp.pos[0] === 'b' ? ' vers-haut' : '') + (['hd', 'bd'].includes(dp.pos) ? ' ar' : '');
+      p.id = 'enc-p-' + en.id; p.className = 'enc-p ouv-' + en.ouv + (dp.pos[0] === 'b' ? ' vers-haut' : '') + (dp.sens === 'v' ? ' cote' : '') + (['hd', 'bd'].includes(dp.pos) ? ' ar' : '');
       p.style.cssText = `background:${en.fondc || 'var(--paper)'};width:${bord ? `min(${en.larg || 360}px,100%)` : (en.larg || 320) + 'px'}${en.haut ? `;height:${en.haut}px${bord ? ';bottom:auto' : ''}` : ''}`;
       p.addEventListener('click', e => { if (e.target.closest && e.target.closest('#prog-btn, #iti-btn')) ouvrirEnc(null); });   // ces boutons ouvrent leur propre volet
       if (bord) {
@@ -1251,7 +1254,7 @@ function planifierMessages() {   // un seul message, lu dans une table Grist ; r
 msgEl.querySelector('.x').addEventListener('click', () => fermerMessage());
 
 /* ================= PROGRESSION ================= */
-const progPanel = document.createElement('aside'); progPanel.id = 'prog-panel'; progPanel.setAttribute('aria-label', 'Autres éléments'); progPanel.setAttribute('aria-hidden', 'true'); document.body.appendChild(progPanel);
+const progPanel = document.createElement('aside'); progPanel.id = 'prog-panel'; progPanel.setAttribute('aria-label', 'Suivi'); progPanel.setAttribute('aria-hidden', 'true'); document.body.appendChild(progPanel);
 let progOuvert = false;
 function ouvrirProg() { fermerFiche(); fermerIti(); progOuvert = true; derLiees = 0; progDessiner(); progPanel.classList.add('ouvert'); progPanel.setAttribute('aria-hidden', 'false'); voletAction = 'prog'; majFleches(); }
 function fermerProg(garder) { if (!garder) progLiberer(); if (voletAction === 'prog') { voletAction = null; majFleches(); } progOuvert = false; progPanel.classList.remove('ouvert'); progPanel.setAttribute('aria-hidden', 'true'); }
@@ -1287,9 +1290,9 @@ function progBarres(I, P) {   // une barre par ligne de la table choisie ; les c
 const progPages = () => { let k = 0; return cfg.prog.pages.map(g => ({ nom:g.nom, ks:g.elts.map(() => k++).filter(j => !warnInd(cfg.prog.inds[j])) })).filter(g => g.ks.length); };   // les pages qui ont au moins un élément complet, avec le numéro de ces éléments
 function progDessiner() {
   const P = cfg.prog;
-  const tete = '<div class="fp-tete" style="--niv:var(--accent)"><button type="button" class="fp-fermer" data-p="fermer" aria-label="Fermer">✕</button><h2>' + esc(opt('prog_titre', 'Autres éléments')) + '</h2></div>';
+  const tete = '<div class="fp-tete" style="--niv:var(--accent)"><button type="button" class="fp-fermer" data-p="fermer" aria-label="Fermer">✕</button><h2>' + esc(opt('prog_titre', 'Suivi')) + '</h2></div>';
   const pgs = progPages(), vue = pgs.some(g => g.nom === progVue) ? progVue : (pgs[0] || {}).nom;
-  if (!pgs.length) { progPanel.innerHTML = tete + '<div class="fp-corps"><p class="vide">Aucun élément complet. Ouvrez « Configurer le widget », onglet Autres éléments, ajoutez une page puis un élément, et choisissez la table et les colonnes.</p></div>'; return; }
+  if (!pgs.length) { progPanel.innerHTML = tete + '<div class="fp-corps"><p class="vide">Aucun élément complet. Ouvrez « Configurer le widget », onglet Suivi, ajoutez une page puis un élément, et choisissez la table et les colonnes.</p></div>'; return; }
   const vis = pgs.find(g => g.nom === vue).ks, blocs = {}; vis.forEach(k => { blocs[k] = progBloc(P.inds[k], P); });
   const niv = pgs.length > 1 ? `<div class="prog-niv" role="group" aria-label="Pages">${pgs.map((g, n) => `<button type="button" data-p="vue" data-v="${n}" class="iti-btn2${g.nom === vue ? ' on' : ''}" aria-pressed="${g.nom === vue}">${esc(g.nom)}</button>`).join('')}</div>` : '';
   progPanel.innerHTML = tete + `<div class="fp-corps">${niv}
@@ -1672,7 +1675,7 @@ function blocListe(g) {
     <button type="button" class="rg-ajout" data-a="pk-open" data-g="${g}">+ Ajouter des colonnes…</button>`;
 }
 let picker = null, menuOuvert = null;
-const elOuverts = new Set(), NOMS_BARRE = { zoomin:'Zoom avant (+)', zoomout:'Zoom arrière (−)', legende:'Légende', liste:'Liste des points', iti:'Préparer un itinéraire', prog:'Autres éléments', commune:'Recherche de commune' };
+const elOuverts = new Set(), NOMS_BARRE = { zoomin:'Zoom avant (+)', zoomout:'Zoom arrière (−)', legende:'Légende', liste:'Liste des points', iti:'Préparer un itinéraire', prog:'Suivi', commune:'Recherche de commune' };
 function menuAjout(cle, items, action, libelle) {   // bouton « + Ajouter … » qui propose les éléments connus non affichés
   if (!items.length) return '';
   return `<div class="rg-ajout-zone"><button type="button" class="rg-ajout" data-a="menu" data-m="${cle}" aria-expanded="${menuOuvert === cle}">+ ${libelle}</button>${menuOuvert === cle ? `<div class="rg-menu">${items.map(([k, nom]) => btn(action, `data-e="${k}"`, esc(nom))).join('')}</div>` : ''}</div>`;
@@ -1712,7 +1715,7 @@ function blocEncarts() {
     const direct = estAction(e);   // un seul bouton d'action : pas de panneau à régler
     const corps = `<div class="rg-l2"><input type="text" ${D} data-f="titre" value="${esc(e.titre)}" placeholder="Titre, avec une icône si vous le souhaitez (variables : {n} points affichés, {(n)} la même entre parenthèses, {total} au total)" style="flex:1;min-width:150px" aria-label="Titre du panneau"></div>
             <div class="rg-l2">${ck('pliable', 'Format bouton')}${e.pliable ? ck('ouvD', 'Ouvert au démarrage') : ''}</div>
-      ${direct ? '' : sd('sd:' + e.id + ':ouv', 'Ouverture et taille', `<div class="rg-l2"><label>Le panneau s’ouvre ${selectHtml(`${D} data-f="ouv"`, Object.entries(OUV), e.ouv)}</label></div><div class="rg-l2"><label>Largeur du panneau ${num('larg', 800, 'auto', 80)} px</label><label>Hauteur ${num('haut', 1200, 'auto', 40)} px</label></div>`)}
+      ${direct ? '' : sd('sd:' + e.id + ':ouv', 'Ouverture et taille', `<div class="rg-l2"><label>Ouverture ${selectHtml(`${D} data-f="ouv"`, ouvChoix(cfg.disposition.sens), e.ouv)}</label></div><p class="vide note">Un volet recouvre la carte sur toute sa hauteur ; un seul est ouvert à la fois.</p><div class="rg-l2"><label>Largeur du panneau ${num('larg', 800, 'auto', 80)} px</label><label>Hauteur ${num('haut', 1200, 'auto', 40)} px</label></div>`)}
       ${direct ? '' : e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('') ? `<div class="rg-sous">Boutons dans ce panneau</div>${e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('')}` : ''}
       ${sd('sd:' + e.id + ':app', 'Apparence du bouton', `      <div class="rg-sous">Cadre</div>
       <div class="rg-l2">${ck('fond', 'Fond')}${coul('fondc', '#ffffff', 'Couleur du fond')}${ck('ombre', 'Ombre')}</div>
@@ -1810,7 +1813,7 @@ function blocFiltres() {
 function blocProg() {
   const P = cfg.prog, selV = (at, v, vide) => selectHtml(at, colsOpt(allCols), v, vide);
   return `<section><h3>Affichage</h3>
-    <label>Titre <input type="text" data-o="prog_titre" value="${esc(opt('prog_titre', 'Autres éléments'))}" placeholder="Autres éléments"></label>
+    <label>Titre <input type="text" data-o="prog_titre" value="${esc(opt('prog_titre', 'Suivi'))}" placeholder="Suivi"></label>
     <label>Tri des barres ${selectHtml('data-a="pg-tri"', [['nom', 'Par nom'], ['res', 'Par résultat']], P.tri === 'nom' ? 'nom' : 'res')}</label>
     ${P.tri === 'nom' ? '' : lig('Sens', sensBtn('sens-pg', '', P.tri, ['Du plus petit au plus grand', 'Du plus grand au plus petit']))}
     <div class="rg-sous">Lignes à masquer (tous les éléments)</div>
@@ -1879,7 +1882,7 @@ function blocIti() {
     <label>Nom du départ <input type="text" data-o="iti_lib_dep" value="${esc(opt('iti_lib_dep', ITI_DEP))}"></label>
     <label>Nom de l’arrivée <input type="text" data-o="iti_lib_arr" value="${esc(opt('iti_lib_arr', ITI_ARR))}"></label>
     <label>Texte d’aide dans les champs <input type="text" data-o="iti_ph" value="${esc(opt('iti_ph', ITI_PH))}"></label></section>
-    <section><h3>Boutons du panneau</h3><p class="vide note">L’œil affiche ou masque un bouton. Le nom des boutons se modifie dans le champ.</p>
+    <section><h3>Boutons du volet</h3><p class="vide note">L’œil affiche ou masque un bouton. Le nom des boutons se modifie dans le champ.</p>
     ${rangeeIti('Ajout', 'iti_lib_tous', ITI_TOUS, 'iti_aff_tous')}
     ${lig('Optimiser par', `${oeil('iti_aff_opt')}<span>le trajet</span>`)}
     ${lig('', selectHtml('data-o="iti_col" aria-label="Colonne d’optimisation"', colsOpt(allCols), opt('iti_col', ''), 'Aucune colonne'))}
@@ -1963,7 +1966,7 @@ const CLES_ONGLET = { points:['taille', 'regroupement', 'distance_m', ...cleLib(
 function dessiner() {
   const y = (modal.querySelector('.rg-corps') || {}).scrollTop || 0, av = avertOnglet();
   modal.innerHTML = `<div class="rg-onglet-reduit"><button type="button" data-a="reduire" aria-label="Rouvrir les réglages">⚙ Réglages ▸</button></div><div class="rg-boite" role="dialog" aria-label="Configurer le widget"><div class="rg-tete"><h2>Configurer le widget <small class="rg-ver">version ${VERSION}</small></h2><span id="rg-etat" class="rg-etat">${esc(etatSauv)}</span>${btn('reduire', '', '◂ Réduire', 'Réduire pour voir toute la carte')}${btn('fermer', '', 'Fermer')}</div>
-    <div class="rg-onglets" role="tablist">${[['points', 'Points'], ['popup', 'Popup et fiche'], ['filtres', 'Filtres'], ['encarts', 'Panneaux'], ['iti', 'Itinéraire'], ['prog', 'Autres éléments'], ['barre', 'Barre de boutons'], ['messages', 'Bande d’informations'], ['general', 'Général']].map(([k, t]) => `<button type="button" role="tab" data-a="onglet" data-t="${k}" aria-pressed="${onglet === k}" aria-selected="${onglet === k}">${t}${av[k] ? ` <span class="warn" title="Réglages incomplets">⚠ ${av[k]}</span>` : ''}</button>`).join('')}</div>
+    <div class="rg-onglets" role="tablist">${[['points', 'Points'], ['popup', 'Popup et fiche'], ['filtres', 'Filtres'], ['encarts', 'Panneaux'], ['iti', 'Itinéraire'], ['prog', 'Suivi'], ['barre', 'Barre de boutons'], ['messages', 'Bande d’informations'], ['general', 'Général']].map(([k, t]) => `<button type="button" role="tab" data-a="onglet" data-t="${k}" aria-pressed="${onglet === k}" aria-selected="${onglet === k}">${t}${av[k] ? ` <span class="warn" title="Réglages incomplets">⚠ ${av[k]}</span>` : ''}</button>`).join('')}</div>
     <div class="rg-corps">${erreurAcces ? `<p style="color:#e1000f;font-size:13px">Impossible de lire toutes les colonnes : vérifiez que le widget est en « Accès complet » dans le panneau de droite de Grist.</p>` : ''}${picker ? blocPicker() : (AIDES_ONGLET[onglet] ? `<p class="rg-aide">${AIDES_ONGLET[onglet]}</p>` : '') + contenuOnglet() + (onglet === 'popup' ? '' : `<div class="rg-pied-onglet"><button type="button" data-a="reset">Réinitialiser cet onglet</button></div>`)}</div></div>`;
   modal.querySelector('.rg-corps').scrollTop = y;
   modal.querySelectorAll('summary, .rg-simple').forEach(x => { if (poigneeDe(x)) { x.draggable = true; x.dataset.dnd = '1'; x.title = 'Glisser pour changer l’ordre'; } });
