@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '197';
+const VERSION = '198';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -416,13 +416,19 @@ const nInd = i => {
   let pal = Array.isArray(i.paliers) && i.paliers.length ? i.paliers.map(p => ({ de:Math.max(0, Math.min(1000, +p.de || 0)), couleur:hex(p.couleur) || '#2a9d8f' }))
     : [{ de:0, couleur:'#e1000f' }, { de:50, couleur:'#f4821f' }, { de:80, couleur:'#2a9d8f' }];
   pal.sort((a, b) => a.de - b.de); pal[0].de = 0;
-  const r = { o:i.o === true, nom:String(i.nom || ''), vue:String(i.vue || ''), tab:String(i.tab || ''), cn:String(i.cn || ''), cv:'', mode:i.mode === 'tel' ? 'tel' : 'barre', cvs:[], grp:String(i.grp || ''),   // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
+  const r = { o:i.o === true, nom:String(i.nom || ''), tab:String(i.tab || ''), cn:String(i.cn || ''), cv:'', mode:i.mode === 'tel' ? 'tel' : 'barre', cvs:[], grp:String(i.grp || ''),   // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
     texte:String(i.texte || ''), reste:i.reste === true, couleurReste:hex(i.couleurReste) || '#e1000f', leg:i.leg !== false && i.legPal !== false, val:['deux', 'ok', 'reste', 'rien'].includes(i.val) ? i.val : 'deux', etiq:i.etiq === true, libOk:String(i.libOk || ''), libReste:String(i.libReste || ''), paliers:pal };
   r.cvs = [...new Set((Array.isArray(i.cvs) ? i.cvs : [i.cv]).map(String).filter(Boolean))]; r.cv = r.cvs[0] || '';   // une ou plusieurs colonnes de valeur ; cv = la première
   return r;
 };
 const LIEN_DEF = 'Voir sur la carte';   // texte du lien sous chaque barre par défaut ; vide = pas de lien
-const nProg = p => { p = p || {}; return { inds:(p.inds || []).map(nInd), tri:['nom', 'asc', 'desc'].includes(p.tri) ? p.tri : 'nom', masq:p.masq !== false || p.masqVide !== false, masqZero:p.masqZero === true, lien:typeof p.lien === 'string' ? p.lien.slice(0, 120) : LIEN_DEF, lienPos:p.lienPos === 'd' ? 'd' : 'g' }; };
+const nPage = (g, i) => ({ nom:String(g.nom || '').trim().slice(0, 60) || 'Page ' + (i + 1), o:g.o === true, elts:(Array.isArray(g.elts) ? g.elts : []).map(nInd) });   // une page = un bouton du panneau ; ses éléments sont des barres ou un tableau
+const nProg = p => { p = p || {};
+  let pages = Array.isArray(p.pages) ? p.pages.map(nPage) : [];
+  if (!pages.length && Array.isArray(p.inds) && p.inds.length) { const m = new Map(); p.inds.forEach(x => { const n = String(x.vue || '').trim() || 'Page 1'; if (!m.has(n)) m.set(n, []); m.get(n).push(x); }); pages = [...m].map(([nom, elts], i) => nPage({ nom, elts }, i)); }   // anciens réglages : un groupe d'indicateurs devient une page
+  const r = { pages, tri:['nom', 'asc', 'desc'].includes(p.tri) ? p.tri : 'nom', masq:p.masq !== false || p.masqVide !== false, masqZero:p.masqZero === true, lien:typeof p.lien === 'string' ? p.lien.slice(0, 120) : LIEN_DEF, lienPos:p.lienPos === 'd' ? 'd' : 'g' };
+  Object.defineProperty(r, 'inds', { get() { return this.pages.flatMap(g => g.elts); } });   // tous les éléments à la suite (non enregistré)
+  return r; };
 const nTri = a => [...new Set(a.filter(x => typeof x === 'string' && x))];   // liste ordonnée de colonnes
 const norm = c => { c = c || {}; return { tri:nTri(Array.isArray(c.tri) ? c.tri : []), triDir:c.triDir === 'desc' ? 'desc' : 'asc', triOn:c.triOn === true, popup:(c.popup || []).map(nEntree), itiCols:(c.itiCols || []).map(nEntree), sections:(c.sections || []).map(nSec), regles:(c.regles || []).map(nRegle), defaut:nDef(c.defaut), entetes:{ popup:nEnt((c.entetes || {}).popup), fiche:nEnt((c.entetes || {}).fiche) }, encarts:normEncarts(c.encarts), disposition:nDisp(c.disposition, (c.encarts || [])[0]), listeAvecFiltres:c.listeAvecFiltres !== false, barre:nBarre(c.barre), message:nMsg(c.message), recherche:nRech(c.recherche), styles:Object.fromEntries(Object.keys(STYLES_TXT).map(k => [k, nSt((c.styles || {})[k])])), filtres:(c.filtres || []).map(nFiltre), prog:nProg(c.prog), etiquettes:{ liste:nEtq((c.etiquettes || {}).liste) } }; };
 let opts = {}, cfg = norm(), lastRec = null, lastMap = null, labels = {}, types = {}, allCols = [], donnees = new Map(), tid = null, erreurAcces = '', labelsCharges = false, labelsT = {}, typesT = {}, visT = {}, refTabs = {}, lieeOuverte = false;
@@ -1283,15 +1289,14 @@ function progBarres(I, P) {   // une barre par ligne de la table choisie ; les c
   return { gc:I.grp, html:`${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}${leg}${legR}
     ${rows.map(ligne).join('') || '<p class="vide">Aucune donnée.</p>'}` };
 }
+const progPages = () => { let k = 0; return cfg.prog.pages.map(g => ({ nom:g.nom, ks:g.elts.map(() => k++).filter(j => !warnInd(cfg.prog.inds[j])) })).filter(g => g.ks.length); };   // les pages qui ont au moins un élément complet, avec le numéro de ces éléments
 function progDessiner() {
   const P = cfg.prog;
   const tete = '<div class="fp-tete" style="--niv:var(--accent)"><button type="button" class="fp-fermer" data-p="fermer" aria-label="Fermer">✕</button><h2>' + esc(opt('prog_titre', 'Autres éléments')) + '</h2></div>';
-  const bons = P.inds.map((I, k) => k).filter(k => !warnInd(P.inds[k]));   // un indicateur incomplet n'est pas affiché dans la fiche
-  if (!bons.length) { progPanel.innerHTML = tete + '<div class="fp-corps"><p class="vide">Aucun élément complet. Ouvrez « Configurer le widget », onglet Autres éléments, et choisissez la table et les colonnes de chaque élément.</p></div>'; return; }
-  const blocs = P.inds.map((I, k) => bons.includes(k) ? progBloc(I, P) : null);
-  const vues = [...new Set(bons.map(k => P.inds[k].vue).filter(Boolean))], vue = vues.includes(progVue) ? progVue : vues[0] || '';
-  const vis = bons.filter(k => vues.length < 2 || !P.inds[k].vue || P.inds[k].vue === vue);
-  const niv = vues.length > 1 ? `<div class="prog-niv" role="group" aria-label="Vue">${vues.map((v, n) => `<button type="button" data-p="vue" data-v="${n}" class="iti-btn2${v === vue ? ' on' : ''}" aria-pressed="${v === vue}">${esc(v)}</button>`).join('')}</div>` : '';
+  const pgs = progPages(), vue = pgs.some(g => g.nom === progVue) ? progVue : (pgs[0] || {}).nom;
+  if (!pgs.length) { progPanel.innerHTML = tete + '<div class="fp-corps"><p class="vide">Aucun élément complet. Ouvrez « Configurer le widget », onglet Autres éléments, ajoutez une page puis un élément, et choisissez la table et les colonnes.</p></div>'; return; }
+  const vis = pgs.find(g => g.nom === vue).ks, blocs = {}; vis.forEach(k => { blocs[k] = progBloc(P.inds[k], P); });
+  const niv = pgs.length > 1 ? `<div class="prog-niv" role="group" aria-label="Pages">${pgs.map((g, n) => `<button type="button" data-p="vue" data-v="${n}" class="iti-btn2${g.nom === vue ? ' on' : ''}" aria-pressed="${g.nom === vue}">${esc(g.nom)}</button>`).join('')}</div>` : '';
   progPanel.innerHTML = tete + `<div class="fp-corps">${niv}
     ${progFocus ? `<div class="prog-focus">Seuls les points de « ${esc(progFocus.v)} » sont affichés. <button type="button" data-p="tous">Afficher tous les points</button></div>` : ''}
     ${vis.map(k => { const I = P.inds[k]; return vis.length > 1 ? `<details class="prog-ind" data-ind="${k}" data-c="${esc(blocs[k].gc)}"${progFerme.has(k) ? '' : ' open'}><summary>${esc(I.nom || 'Élément ' + (k + 1))}</summary>${blocs[k].html}</details>` : `<div data-ind="${k}" data-c="${esc(blocs[k].gc)}">${blocs[k].html}</div>`; }).join('')}</div>`;
@@ -1299,7 +1304,7 @@ function progDessiner() {
 progPanel.addEventListener('click', e => {
   if (e.target.closest('[data-p="fermer"]')) { fermerProg(); return; }
   if (e.target.closest('[data-p="tous"]')) { progLiberer(); progDessiner(); return; }
-  const nv = e.target.closest('[data-p="vue"]'); if (nv) { progVue = [...new Set(cfg.prog.inds.filter(x => !warnInd(x)).map(x => x.vue).filter(Boolean))][+nv.dataset.v] || ''; progLiberer(); progDessiner(); return; }
+  const nv = e.target.closest('[data-p="vue"]'); if (nv) { progVue = (progPages()[+nv.dataset.v] || {}).nom || ''; progLiberer(); progDessiner(); return; }
   const l = e.target.closest('.prog-f'), bl = l && l.closest('[data-ind]');
   if (l && bl && bl.dataset.c) { progLimiter(bl.dataset.c, l.dataset.g); progDessiner(); }
 });
@@ -1559,11 +1564,13 @@ const LISTES = [   // les listes modifiables de la configuration : où elle est,
   { up:'rup', down:'rdown', del:'rdel', sure:1, l:() => cfg.regles, n:b => +b.dataset.r },
   { up:'fl-up', down:'fl-down', del:'fl-del', sure:1, l:() => cfg.filtres, n:b => +b.dataset.i },
   { up:'rc-up', down:'rc-down', del:'rc-del', l:() => cfg.recherche.cols, n:b => +b.dataset.i },
-  { up:'pi-up', down:'pi-down', del:'pi-del', sure:1, l:() => cfg.prog.inds, n:b => +b.dataset.i },
+  { up:'pg-up', down:'pg-down', del:'pg-del', sure:1, l:() => cfg.prog.pages, n:b => +b.dataset.i },
+  { up:'pi-up', down:'pi-down', del:'pi-del', sure:1, l:b => pageDe(+b.dataset.i).elts, n:b => pageDe(+b.dataset.i).elts.indexOf(cfg.prog.inds[+b.dataset.i]) },
   { up:'enc-up', down:'enc-down', del:'enc-del', l:() => cfg.encarts, n:b => +b.dataset.i },
   { up:'tri-up', down:'tri-down', del:'tri-del', l:() => cfg.tri, n:b => +b.dataset.i },
   { up:'en-el-up', down:'en-el-down', del:'en-el-del', l:b => cfg.encarts[+b.dataset.e.split(':')[0]].elts, n:b => cfg.encarts[+b.dataset.e.split(':')[0]].elts.indexOf(b.dataset.e.split(':')[1]) }
 ];
+const pageDe = i => cfg.prog.pages.find(g => g.elts.includes(cfg.prog.inds[i])) || { elts:[] };   // la page d'un élément (numéroté à la suite sur toutes les pages)
 const listeDeBouton = b => { const L = LISTES.find(x => [x.up, x.down, x.del].includes(b.dataset.a)); if (!L) return null; const l = L.l(b), n = L.n(b); return n >= 0 && n < l.length ? { L, l, n } : null; };
 function actionListe(a, b, sure) {   // monter, descendre ou retirer : un même geste pour toutes les listes ; renvoie false si l'action n'en est pas une, null si le retrait attend sa confirmation
   if (!LISTES.some(L => [L.up, L.down, L.del].includes(a))) return false;
@@ -1815,12 +1822,10 @@ function blocProg() {
     <label><input type="checkbox" data-a="pg" data-f="masqZero"${P.masqZero ? ' checked' : ''}> Valeur égale à 0</label>
     <p class="vide note">Chaque élément lit une table de Grist : une ligne par ligne de la table, avec des valeurs calculées dans Grist. Il ne suit donc pas la recherche et les filtres de la carte.</p></section>
     <section><h3>Lien vers la carte</h3>${blocLiens()}</section>
-    <datalist id="prog-vues">${[...new Set(P.inds.map(x => x.vue).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>
-    ${P.inds.map((x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], tel = x.mode === 'tel', pct = !tel && !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
+    ${(() => { const elt = (x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], tel = x.mode === 'tel', pct = !tel && !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
       return rgd('pi', i, '', x.o, `<span class="rg-nom">${esc(x.nom || 'Élément ' + (i + 1))}</span>${warnInd(x) ? '<small class="res warn">⚠ à compléter</small>' : `<small class="res">${esc(joli(x.tab))}</small>`}<span class="rg-btns">${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
       `<div class="rg-sous">Données</div>
       <div class="rg-l2"><input type="text" ${A} data-f="nom" value="${esc(x.nom)}" placeholder="Nom de l’élément" aria-label="Nom de l’élément"></div>
-      <label>Groupe (bouton de choix) <input type="text" list="prog-vues" ${A} data-f="vue" value="${esc(x.vue)}" placeholder="ex. Par administration" style="max-width:220px"></label>
       <label>Affichage ${selectHtml(`${A} data-f="mode" aria-label="Affichage"`, [['barre', 'Barres de progression'], ['tel', 'Tableau tel quel']], x.mode)}</label>
       <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
       ${x.tab ? `<label>Colonne du nom de la barre ${selectHtml(`${A} data-f="cn" aria-label="Colonne du nom"`, colsT, x.cn, 'Colonne…')}</label>
@@ -1834,8 +1839,10 @@ function blocProg() {
       ${!pct ? `<label>Couleur des barres <input type="color" data-a="pp" data-i="${i}" data-j="0" data-f="couleur" value="${x.paliers[0].couleur}"></label>` : `<div class="rg-sous">Couleur de la barre selon le résultat</div>${x.paliers.map((q, j) => `<div class="rg-l2">${j === 0 ? `<span class="pal-lab">${x.paliers[1] ? 'Moins de ' + x.paliers[1].de + ' %' : 'Toutes les valeurs'}</span>` : `<span class="pal-lab">À partir de</span><input type="number" min="0" max="1000" data-a="pp" data-i="${i}" data-j="${j}" data-f="de" value="${q.de}" style="width:70px" aria-label="Seuil"> %`}<input type="color" data-a="pp" data-i="${i}" data-j="${j}" data-f="couleur" value="${q.couleur}" aria-label="Couleur">${j > 0 ? btn('pp-del', `data-i="${i}" data-j="${j}"`, ICO_SUPPR, 'Retirer ce palier') : ''}</div>`).join('')}${btn('pp-add', `data-i="${i}"`, '+ palier de couleur')}`}`)}
       ${tel ? '' : sd('sd:pi' + i + ':txt', 'Texte et légende', `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
       ${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="${esc(x.libOk)}" placeholder="ex. ciblés" style="max-width:140px"></label><label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="${esc(x.libReste)}" placeholder="ex. non ciblés" style="max-width:140px"></label>` : ''}
-      ${x.cv ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste ? [['deux', 'Les deux parts'], ['ok', 'Seulement la part principale'], ['reste', 'Seulement le reste'], ['rien', 'Aucune']] : [['ok', 'La valeur'], ['rien', 'Aucune']]).map(([v, t]) => `<option value="${v}"${(x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien')) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}` : ''}`)}`); }).join('')}
-    <button type="button" class="rg-ajout" data-a="pi-add">+ Ajouter une page</button>`;
+      ${x.cv ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste ? [['deux', 'Les deux parts'], ['ok', 'Seulement la part principale'], ['reste', 'Seulement le reste'], ['rien', 'Aucune']] : [['ok', 'La valeur'], ['rien', 'Aucune']]).map(([v, t]) => `<option value="${v}"${(x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien')) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}` : ''}`)}`); };
+      let k = 0; return P.pages.map((g, p) => rgd('pg', p, '', g.o, `<span class="rg-nom">${esc(g.nom)}</span><small class="res">${g.elts.length} élément${g.elts.length > 1 ? 's' : ''}</small><span class="rg-btns">${btn('pg-up', `data-i="${p}"`, '▲', 'Monter')}${btn('pg-down', `data-i="${p}"`, '▼', 'Descendre')}${btn('pg-del', `data-i="${p}"`, ICO_SUPPR, 'Supprimer la page')}</span>`,
+        `<div class="rg-l2"><input type="text" data-a="pg-nom" data-i="${p}" value="${esc(g.nom)}" placeholder="Nom de la page (texte du bouton)" aria-label="Nom de la page"></div>${g.elts.map(x => elt(x, k++)).join('')}<button type="button" class="rg-ajout" data-a="pi-add" data-i="${p}">+ Ajouter un élément</button>`)).join(''); })()}
+    <button type="button" class="rg-ajout" data-a="pg-add">+ Ajouter une page</button>`;
 }
 function blocEtiquette(k, titre) {
   const e = cfg.etiquettes[k], D = `data-a="et" data-ek="${k}"`, S = (f, ch, v) => selectHtml(`${D} data-f="${f}"`, ch, v);
@@ -2037,8 +2044,9 @@ modal.addEventListener('click', e => {
     case 'rc-add': cfg.recherche.cols.push({ c:'', nom:'' }); break;
     case 'pp-add': { const X = cfg.prog.inds[i], l = X.paliers[X.paliers.length - 1]; X.paliers.push({ de:Math.min(1000, l.de + 10), couleur:'#2a9d8f' }); break; }
     case 'pp-del': { const X = cfg.prog.inds[i]; if (X.paliers.length > 1) X.paliers.splice(+b.dataset.j, 1); break; }
-    case 'pi-add': cfg.prog.inds.push(nInd({ nom:'Nouvel élément' })); break;
-    case 'pi-dup': { const c = JSON.parse(JSON.stringify(cfg.prog.inds[i])); c.nom = (c.nom || 'Élément') + ' (copie)'; c.o = true; cfg.prog.inds.splice(i + 1, 0, nInd(c)); break; }
+    case 'pg-add': { cfg.prog.pages.push(nPage({ nom:'', o:true }, cfg.prog.pages.length)); break; }
+    case 'pi-add': { const g = cfg.prog.pages[i]; if (g) { g.elts.push(nInd({ nom:'Nouvel élément', o:true })); g.o = true; } break; }
+    case 'pi-dup': { const c = JSON.parse(JSON.stringify(cfg.prog.inds[i])); c.nom = (c.nom || 'Élément') + ' (copie)'; c.o = true; const g = pageDe(i); g.elts.splice(g.elts.indexOf(cfg.prog.inds[i]) + 1, 0, nInd(c)); break; }
     case 'bb-up': case 'bb-down': { const l = cfg.barre.boutons, vis = l.filter(x => x.on), p = vis.findIndex(x => x.id === b.dataset.e), q = vis[p + (a === 'bb-up' ? -1 : 1)]; if (p >= 0 && q) { const i2 = l.findIndex(x => x.id === b.dataset.e), j2 = l.indexOf(q); [l[i2], l[j2]] = [l[j2], l[i2]]; } break; }
     case 'enc-add': { let n = cfg.encarts.length + 1; while (cfg.encarts.some(x => x.id === 'e' + n)) n++; cfg.encarts.push(nEncart({ id:'e' + n, titre:'Nouveau panneau' }, n)); elOuverts.add('enc:e' + n); break; }
     case 'tri-add': { const c = b.dataset.e; if (c && !cfg.tri.includes(c)) cfg.tri.push(c); triU = null; menuOuvert = null; break; }
@@ -2098,6 +2106,7 @@ modal.addEventListener('change', e => {
     case 'tri-on': cfg.triOn = t.checked; if (t.checked && !cfg.tri.length) cfg.tri.push('@nom'); triU = null; break;
     case 'pg-tri': cfg.prog.tri = t.value === 'nom' ? 'nom' : (cfg.prog.tri === 'nom' ? 'desc' : cfg.prog.tri); break;
     case 'pi': { const X = cfg.prog.inds[+t.dataset.i], f = t.dataset.f; if (X) { X[f] = lireChamp(t); if (f === 'tab') { X.cn = ''; X.cv = ''; X.cvs = []; X.grp = ''; } } break; }
+    case 'pg-nom': { const g = cfg.prog.pages[+t.dataset.i]; if (g) g.nom = t.value.slice(0, 60); break; }
     case 'pcv': { const X = cfg.prog.inds[+t.dataset.i], c = t.dataset.c; if (X) { X.cvs = t.checked ? [...X.cvs.filter(z => z !== c), c] : X.cvs.filter(z => z !== c); X.cv = X.cvs[0] || ''; } break; }
     case 'pp': { const X = cfg.prog.inds[+t.dataset.i]; if (X) { const q = X.paliers[+t.dataset.j]; if (t.dataset.f === 'de') q.de = Math.max(0, Math.min(1000, +t.value || 0)); else q.couleur = t.value; X.paliers.sort((u, v) => u.de - v.de); X.paliers[0].de = 0; } break; }
     case 'disp': cfg.disposition[t.dataset.f] = lireChamp(t); break;
@@ -2122,10 +2131,10 @@ modal.addEventListener('change', e => {
     case 'cv': R.si[k].v = t.value; break;
     default: return;
   }
-  sauver(['add', 'tri-on', 'rcm', 'rct', 'cc', 'co', 'cn-on', 'cw-on', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv', 'mode'].includes(t.dataset.f)) || (a === 'pc' && t.dataset.f === 'op') || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || a === 'tb-h' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)) || (a === 'tb-c' && t.dataset.f === 'c'));
+  sauver(['add', 'tri-on', 'rcm', 'rct', 'cc', 'co', 'cn-on', 'cw-on', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || a === 'pg-nom' || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv', 'mode'].includes(t.dataset.f)) || (a === 'pc' && t.dataset.f === 'op') || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || a === 'tb-h' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)) || (a === 'tb-c' && t.dataset.f === 'c'));
 });
 modal.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.a === 'pk-q' && picker) { picker.q = t.value; const q = sansAccent(t.value); modal.querySelectorAll('.pk-item').forEach(x => { x.style.display = !q || x.dataset.lib.includes(q) ? '' : 'none'; }); } });
-modal.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.gen')) return; if (d.dataset.ok === 'el') { if (d.open) elOuverts.add(d.dataset.e); else elOuverts.delete(d.dataset.e); return; } const i = +d.dataset.i, k = d.dataset.ok, o = k === 'col' ? listeDe(d.dataset.g)[i] : k === 'sec' ? cfg.sections[i] : k === 'fl' ? cfg.filtres[i] : k === 'pi' ? cfg.prog.inds[i] : null; if (o) o.o = d.open; }, true);
+modal.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.gen')) return; if (d.dataset.ok === 'el') { if (d.open) elOuverts.add(d.dataset.e); else elOuverts.delete(d.dataset.e); return; } const i = +d.dataset.i, k = d.dataset.ok, o = k === 'col' ? listeDe(d.dataset.g)[i] : k === 'sec' ? cfg.sections[i] : k === 'fl' ? cfg.filtres[i] : k === 'pi' ? cfg.prog.inds[i] : k === 'pg' ? cfg.prog.pages[i] : null; if (o) o.o = d.open; }, true);
 modal.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.rg-sd')) { if (d.open) elOuverts.add(d.dataset.sd); else elOuverts.delete(d.dataset.sd); } }, true);
 modal.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.regle') && cfg.regles[+d.dataset.r]) cfg.regles[+d.dataset.r].o = d.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('ouvert')) fermerReglages(); });
