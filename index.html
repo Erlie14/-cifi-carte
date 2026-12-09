@@ -232,7 +232,7 @@
   .zp-vd, .zp-vg { display:block; top:0; bottom:0; left:0; right:0; max-width:none; max-height:none; z-index:1090; } body.cfg-large .zp-vd { right:var(--larg-cfg); }   /* zones aussi larges que l'écran : sinon la largeur en % du panneau serait nulle */
   .zone-enc.unif { display:grid; align-items:stretch; } .zone-enc.unif.h { grid-auto-flow:column; grid-auto-columns:1fr; } .zone-enc.unif.v { grid-auto-flow:row; justify-items:stretch; }   /* même taille pour tous les boutons : celle du plus grand, ou celle choisie */
   .zone-enc.unif .enc-bouton > .enc-t { text-align:center; height:100%; box-sizing:border-box; }
-  #cfg-secours { pointer-events:auto; } #cfg-secours:empty { display:none; }
+  #cfg-secours { pointer-events:auto; position:fixed; left:8px; bottom:30px; z-index:2000; }   /* le bouton de secours reste visible, par-dessus les panneaux */ #cfg-secours:empty { display:none; }
   .enc-c { display:flex; flex-direction:column; } .enc-c > * { flex:none; } .enc-c > button.link, .enc-c #b-liste > button.link { align-self:flex-start; margin-top:0; }
   .enc-t { display:block; width:100%; margin:0 0 6px; padding:0; border:0; background:none; font:inherit; font-weight:700; text-align:left; color:inherit; } button.enc-t { cursor:pointer; }
   .leaflet-top.leaflet-left, .leaflet-top.leaflet-right { display:flex; flex-direction:column; } .leaflet-top.leaflet-right { align-items:flex-end; } .leaflet-top .leaflet-control { flex:none; }
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '200';
+const VERSION = '204';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -370,7 +370,7 @@ const nDisp = (d, e0) => { d = d || {}; e0 = e0 || {}; const eb = d.borde !== un
 const borne = (v, mn, mx) => +v ? Math.max(mn, Math.min(mx, +v)) : 0;   // 0 = automatique
 const ACTIONS = ['iti', 'prog'];
 const estAction = en => !!(en.pliable && en.titre && en.elts.length === 1 && ACTIONS.includes(en.elts[0]));   // éléments qui sont eux-mêmes un bouton d'action : seul dans un panneau, il devient le bouton du panneau
-const OUV = { bas:'Sous le bouton', droite:'À droite de l’écran', gauche:'À gauche de l’écran' };   // où s'ouvre le panneau d'un panneau
+const OUV = { bas:'Sous le bouton', droite:'À droite de l’écran', gauche:'À gauche de l’écran' };   // où s'ouvre le contenu d'un panneau en « format bouton »
 const nEncart = (e, i) => { e = e || {}; const elts = (Array.isArray(e.elts) ? e.elts : []).filter((k, j, t) => ELTS_GAUCHE[k] && t.indexOf(k) === j); return {
   id:String(e.id || 'e' + (i + 1)).replace(/[^\w-]/g, '').slice(0, 20) || 'e' + (i + 1), titre:((e.ico ? String(e.ico).slice(0, 8) + ' ' : '') + String(e.titre ?? '')).slice(0, 80), pliable:e.pliable !== false, ouvD:e.ouvD === true, ouv:OUV[e.ouv] ? e.ouv : elts.includes('filtres') ? 'bas' : 'droite',
   larg:borne(e.larg, 80, 800), haut:borne(e.haut, 40, 1200), fond:e.fond !== false, fondc:hex(e.fondc), ombre:e.ombre !== false,
@@ -387,7 +387,7 @@ const nEnt = h => { h = h || {}; return { titre:h.titre || '', sous:(Array.isArr
 const nDef = d => { d = d || {}; return { couleur:hex(d.couleur) || DEFAUT.couleur, forme:FORMES.includes(d.forme) ? d.forme : DEFAUT.forme, bordc:hex(d.bordc) || DEFAUT.bordc, borde:(d.borde === undefined || d.borde === null || isNaN(+d.borde)) ? DEFAUT.borde : Math.max(0, Math.min(8, +d.borde)) }; };
 const BARRE_POS = { 'Haut au centre':'hc', 'Haut à gauche':'hg', 'Haut à droite':'hd', 'Bas au centre':'bc', 'Bas à gauche':'bg', 'Bas à droite':'bd' };
 const BOUTONS_DEF = [{ id:'zoomin', on:true, txt:'', ti:'Zoomer' }, { id:'zoomout', on:true, txt:'', ti:'Dézoomer' }, { id:'legende', on:true, txt:'', ti:'Légende' }, { id:'liste', on:false, txt:'', ti:'Liste des points' }, { id:'iti', on:false, txt:'', ti:'Préparer un itinéraire' }, { id:'prog', on:true, txt:'', ti:'Autres éléments' }, { id:'commune', on:false, txt:'', ti:'Rechercher une commune' }];
-const ICONES_BARRE = { zoomin:'+', zoomout:'−', iti:'🧭', prog:'📊', liste:'☰', commune:'📍', legende:'<svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6-11-6zm0 13.2L3.7 10.7 1 12.2l11 6 11-6-2.7-1.5L12 15.2zm0 4L3.7 14.7 1 16.2l11 6 11-6-2.7-1.5L12 19.2z"/></svg>' };
+const ICONES_BARRE = { zoomin:'+', zoomout:'−', iti:'🧭', prog:'📊', liste:'☰', commune:'📍', legende:'<svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 15h-2.4v-6.5h2.4V17zM12 9.3a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>' };
 const nBarre = b => {
   b = b || {}; const sv = Array.isArray(b.boutons) ? b.boutons : [], out = [];
   sv.forEach(x => { const d = BOUTONS_DEF.find(y => y.id === x.id); if (d && !out.some(o => o.id === d.id)) out.push({ id:d.id, on: x.on === undefined ? d.on : x.on === true, txt:String(x.txt || ''), ti:String(x.ti || d.ti) }); });
@@ -422,7 +422,7 @@ const nInd = i => {
   return r;
 };
 const LIEN_DEF = 'Voir sur la carte';   // texte du lien sous chaque barre par défaut ; vide = pas de lien
-const nPage = (g, i) => ({ nom:String(g.nom || '').trim().slice(0, 60) || 'Page ' + (i + 1), o:g.o === true, elts:(Array.isArray(g.elts) ? g.elts : []).map(nInd) });   // une page = un bouton du panneau ; ses éléments sont des barres ou un tableau
+const nPage = (g, i) => (g = g || {}, { nom:String(g.nom || '').trim().slice(0, 60) || 'Page ' + (i + 1), o:g.o === true, elts:(Array.isArray(g.elts) ? g.elts : []).map(nInd) });   // une page = un bouton du panneau ; ses éléments sont des barres ou un tableau
 const nProg = p => { p = p || {};
   let pages = Array.isArray(p.pages) ? p.pages.map(nPage) : [];
   if (!pages.length && Array.isArray(p.inds) && p.inds.length) { const m = new Map(); p.inds.forEach(x => { const n = String(x.vue || '').trim() || 'Page 1'; if (!m.has(n)) m.set(n, []); m.get(n).push(x); }); pages = [...m].map(([nom, elts], i) => nPage({ nom, elts }, i)); }   // anciens réglages : un groupe d'indicateurs devient une page
@@ -627,7 +627,7 @@ haut.onAdd = () => {
   const fermerMenus = (hors) => document.querySelectorAll('#filtres details.flt-d.menu[open]').forEach(m => { if (!hors || !m.contains(hors)) m.open = false; });
   document.addEventListener('click', e => {   // un clic ailleurs referme les listes déroulantes et le panneau « sous le bouton »
     fermerMenus(e.target);
-    [...encOuverts].forEach(k => { const o = cfg.encarts.find(x => x.id === k), sec = o && !liePaire(o) && o.ouv === 'bas' && document.getElementById('enc-' + o.id); if (sec && !sec.contains(e.target)) fermerEnc(k); });   // le panneau de la liste, ouvert avec les filtres, ne se referme pas d'un clic ailleurs
+    [...encOuverts].forEach(k => { const o = cfg.encarts.find(x => x.id === k), sec = o && !liePaire(o) && o.ouv === 'bas' && document.getElementById('enc-' + o.id); if (sec && e.target.isConnected && !sec.contains(e.target)) fermerEnc(k); });   // un clic sur un élément que le panneau vient de redessiner (réinitialiser, clic dans la liste) n'est pas un clic ailleurs   // le panneau de la liste, ouvert avec les filtres, ne se referme pas d'un clic ailleurs
   });   // un clic ailleurs ferme les listes déroulantes
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { fermerMenus(null); ouvrirEnc(null); } });
   d.querySelector('#filtres').addEventListener('input', e => {   // recherche dans une liste déroulante : on masque les valeurs qui ne correspondent pas
@@ -791,7 +791,7 @@ function appliquerAffichage() {   // éléments affichés ou masqués, selon la 
   if (racine && racine.style) { [['--larg-popup', 'larg_popup', 300], ['--haut-popup', 'haut_popup', 260], ['--larg-fiche', 'larg_fiche', 400], ['--fs-legende', 'taille_legende', 13], ['--larg-pop-leg', 'larg_pop_leg', 260], ['--haut-pop-leg', 'haut_pop_leg', 360]].forEach(([v, o, d]) => racine.style.setProperty(v, (+opt(o, d) || d) + 'px')); racine.style.setProperty('--larg-noms', (+opt('larg_noms', 38) || 38) + '%'); racine.style.setProperty('--liste-max', +opt('liste_max', 0) > 0 ? (+opt('liste_max', 0) + 'px') : '45vh'); racine.style.setProperty('--larg-gauche', (+opt('largeur_gauche', 240) || 240) + 'px'); racine.style.setProperty('--police', POLICES[opt('police', 'Système (par défaut)')] || POLICES['Système (par défaut)']); racine.style.setProperty('--fs-popup', (+opt('taille_popup', 13) || 13) + 'px'); racine.style.setProperty('--fs-fiche', (+opt('taille_fiche', 14) || 14) + 'px'); } show('liste-btn', !barreOn('liste'));
   const sig = JSON.stringify([opt('ouv_liste', false)]);
   if (sig !== sigAff) { sigAff = sig; listeOuverte = opt('ouv_liste', false) === true; }
-  setListe(listeOuverte && A('liste')); majLegende();
+  setListe(listeOuverte); majLegende();
 }
 function devant(d) { return etiquetteHtml(d.style, cfg.etiquettes.liste, d.vals); }
 let progSauve = null;   // filtres de la carte tels qu'ils étaient avant un clic sur « Voir la réalisation » (rétablis quand on retire la limite)
@@ -1018,7 +1018,7 @@ function sectionDonnees(sec, vals, d, i) {   // section « liste de colonnes » 
       html = ks.map((k, j) => { const id = `s${i}:${k}`, o = etatSections.has(id) ? etatSections.get(id) : (lien.sousOuvert === 'toutes' || (lien.sousOuvert === 'premiere' && j === 0));
         return `<details class="theme sub" data-t="${esc(id)}"${o ? ' open' : ''}><summary>${esc(k)} <span class="nb">(${g.get(k).length})</span></summary>${tab(cs, g.get(k), w)}</details>`; }).join('');
     }
-    return { n:rows.length, html:(per ? `<p class="vide" style="padding:0 12px;margin:0 0 4px;font-size:12px">Période : ${esc(per)}</p>` : '') + html };
+    return { n:rows.length, html };
   }
   const R = stylerCols(sec.cols, 'f'), l = champsDe(R.cols, vals); return { n:l.length, html:lignes(l, 0, R.ps) };
 }
@@ -1108,7 +1108,8 @@ async function chargerLibelles() {
   } catch (e) { console.warn('Libellés indisponibles', e); try { bandeau('Les libellés des colonnes n’ont pas pu être lus : les noms techniques sont affichés.', 8000); } catch (e2) { /* affichage seul */ } }
   await chargerTable();
 }
-const tablesLues = () => [tid, ...tablesLiees()].filter(Boolean);   // les seules tables dont le contenu est lu : celle de la carte et celles choisies dans les réglages
+let tablesRef = [];   // tables que les colonnes « Référence » affichées désignent (pour écrire le nom au lieu du numéro)
+const tablesLues = () => [tid, ...tablesLiees(), ...tablesRef].filter(Boolean);   // les seules tables dont le contenu est lu : celle de la carte, celles choisies dans les réglages et celles des colonnes « Référence »
 async function chargerTabLiee(x) { try { if (!tablesLues().includes(x)) throw new Error('table non utilisée dans les réglages : lecture refusée'); const rt = await grist.docApi.fetchTable(x), mm = new Map(); rt.id.forEach((id, k) => { const o = { id }; Object.keys(rt).forEach(c => { if (c !== 'id') o[c] = rt[c][k]; }); mm.set(id, o); }); refTabs[x] = mm; delete refEchec[x]; } catch (e) { refEchec[x] = String((e && e.message) || e); } }
 let derLiees = 0;
 async function chargerLiees(manquantes) {   // charge les tables liées (seulement celles qui manquent, ou toutes au plus toutes les 4 s), puis remet à jour la fiche, la progression et la configuration
@@ -1127,6 +1128,7 @@ async function chargerTable() {
     t.id.forEach((id, k) => { const o = {}; cols.forEach(c => { o[c] = t[c][k]; }); m.set(id, o); });
     allCols = cols; donnees = m; refTabs[tid] = m; erreurAcces = '';
     const liees = new Set(Object.values(types).map(refDe).filter(Boolean).map(r => r.table)); tablesLiees().forEach(x => liees.add(x)); [...liees].forEach(x => Object.values(typesT[x] || {}).map(refDe).filter(Boolean).forEach(r => { if (r.table !== tid) liees.add(r.table); }));   // tables des colonnes « Référence » et des tableaux liés
+    tablesRef = [...liees];
     for (const x of liees) await chargerTabLiee(x);
   } catch (e) { erreurAcces = String((e && e.message) || e); }
 }
@@ -1708,7 +1710,7 @@ function blocEncarts() {
     const els = e.elts.map(k => { const X = `data-e="${i}:${k}"`; return `<li><div class="rg-simple"><span class="rg-nom">${esc(ELTS_GAUCHE[k])}${cfg.barre.boutons.some(b => b.id === k && b.on) ? ' <small>⚠ déjà dans la barre de boutons : il ne s’affiche pas ici</small>' : ''}</span><span class="rg-btns">${btn('en-el-up', X, '▲', 'Monter')}${btn('en-el-down', X, '▼', 'Descendre')}${btn('en-el-del', X, ICO_SUPPR, 'Retirer du panneau')}</span></div></li>`; }).join('');
     const autres = Object.keys(ELTS_GAUCHE).filter(k => !e.elts.includes(k)).map(k => [`${i}:${k}`, ELTS_GAUCHE[k] + (place.has(k) ? ' (déplacer ici)' : '')]);
     const direct = estAction(e);   // un seul bouton d'action : pas de panneau à régler
-    const corps = `<div class="rg-l2"><input type="text" ${D} data-f="titre" value="${esc(e.titre)}" placeholder="Titre, avec une icône si tu veux (variables : {n} points affichés, {total} au total)" style="flex:1;min-width:150px" aria-label="Titre du panneau"></div>
+    const corps = `<div class="rg-l2"><input type="text" ${D} data-f="titre" value="${esc(e.titre)}" placeholder="Titre, avec une icône si vous le souhaitez (variables : {n} points affichés, {(n)} la même entre parenthèses, {total} au total)" style="flex:1;min-width:150px" aria-label="Titre du panneau"></div>
             <div class="rg-l2">${ck('pliable', 'Format bouton')}${e.pliable ? ck('ouvD', 'Ouvert au démarrage') : ''}</div>
       ${direct ? '' : sd('sd:' + e.id + ':ouv', 'Ouverture et taille', `<div class="rg-l2"><label>Le panneau s’ouvre ${selectHtml(`${D} data-f="ouv"`, Object.entries(OUV), e.ouv)}</label></div><div class="rg-l2"><label>Largeur du panneau ${num('larg', 800, 'auto', 80)} px</label><label>Hauteur ${num('haut', 1200, 'auto', 40)} px</label></div>`)}
       ${direct ? '' : e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('') ? `<div class="rg-sous">Boutons dans ce panneau</div>${e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('')}` : ''}
@@ -1954,8 +1956,8 @@ const AIDES_ONGLET = {
   general:'Aides au survol, police, et export des réglages. Les autres réglages se trouvent dans l’onglet de l’élément concerné.' }; const avertOnglet = () => ({ points: cfg.regles.filter(r => !regleActive(r)).length, filtres: cfg.filtres.filter(f => !f.c).length, prog: cfg.prog.inds.filter(warnInd).length, messages: (cfg.message.tab && cfg.message.col && !msgTexte() ? 1 : 0), popup: cfg.sections.filter(x => x.type === 'lie' ? (!x.lie.table || !x.lie.cle || !x.lie.cols.some(c => c.c)) : !x.cols.length).length });
 function majCfgClasses() { const b = document.body; if (b && b.classList) b.classList.toggle('cfg-large', modal.classList.contains('ouvert') && !modal.classList.contains('reduit')); }
 const cleLib = ks => ks.map(k => (LIB[k] || [])[0]).filter(Boolean);   // réglages (hors cfg) remis à zéro par « Réinitialiser cet onglet »
-const CLES_ONGLET = { points:['taille', 'regroupement', 'distance_m', ...cleLib(['liste']), 'lib_liste2', 'ico_liste', 'ico_liste2', 'ouv_liste'], popup:['larg_popup', 'haut_popup', 'larg_noms', 'pn_taille', 'pn_fonte', 'pn_coul_on', 'pn_coul', 'pv_taille', 'pv_fonte', 'pv_coul_on', 'pv_coul'],
-  fiche:['larg_fiche', 'taille_fiche', 'ouverture', 'fn_taille', 'fn_fonte', 'fn_coul_on', 'fn_coul', 'fv_taille', 'fv_fonte', 'fv_coul_on', 'fv_coul'], filtres:['commune_filtre', 'commune_contour', 'liste_max', ...cleLib(['q', 'commune']), 'aide_q'],
+const CLES_ONGLET = { points:['taille', 'regroupement', 'distance_m', ...cleLib(['liste']), 'lib_liste2', 'ico_liste', 'ico_liste2', 'ouv_liste'], popup:['lisere', 'larg_popup', 'haut_popup', 'larg_noms', 'pn_taille', 'pn_fonte', 'pn_coul_on', 'pn_coul', 'pv_taille', 'pv_fonte', 'pv_coul_on', 'pv_coul'],
+  fiche:['lisere', 'larg_fiche', 'taille_fiche', 'ouverture', 'fn_taille', 'fn_fonte', 'fn_coul_on', 'fn_coul', 'fv_taille', 'fv_fonte', 'fv_coul_on', 'fv_coul'], filtres:['commune_filtre', 'commune_contour', 'liste_max', ...cleLib(['q', 'commune']), 'aide_q'],
   iti:['iti_lib_dep', 'iti_lib_arr', 'iti_ph', 'iti_niveau', 'iti_col', 'iti_aff_tous', 'iti_aff_opt', 'iti_aff_exp1', 'iti_aff_exp2', 'iti_lib_tous', 'iti_risque', 'iti_lib_valider', 'iti_lib_exp1', 'iti_lib_exp2', 'iti_url', 'iti_resource', 'iti_titre', 'iti_avert', 'iti_avert_pied', ...cleLib(['iti']), 'ico_iti', 'aide_iti'],
   prog:[...cleLib(['prog']), 'ico_prog', 'prog_titre'], barre:['taille_legende', 'larg_pop_leg', 'haut_pop_leg'], general:['police', 'style_grist', 'aide_on', 'aide_delai', 'aide_taille', 'aide_fond', 'aide_coul'] };
 function dessiner() {
@@ -2124,7 +2126,7 @@ modal.addEventListener('change', e => {
     case 'cv': R.si[k].v = t.value; break;
     default: return;
   }
-  sauver(['add', 'tri-on', 'rcm', 'rct', 'cc', 'co', 'cn-on', 'cw-on', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || a === 'pg-nom' || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) || (a === 'pc' && t.dataset.f === 'op') || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || a === 'tb-h' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)) || (a === 'tb-c' && t.dataset.f === 'c'));
+  sauver(['tri-on', 'rcm', 'rct', 'cc', 'co', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || a === 'pg-nom' || a === 'pg-tri' || (a === 'disp' && t.dataset.f === 'unif') || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)));
 });
 modal.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.a === 'pk-q' && picker) { picker.q = t.value; const q = sansAccent(t.value); modal.querySelectorAll('.pk-item').forEach(x => { x.style.display = !q || x.dataset.lib.includes(q) ? '' : 'none'; }); } });
 modal.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.gen')) return; if (d.dataset.ok === 'el') { if (d.open) elOuverts.add(d.dataset.e); else elOuverts.delete(d.dataset.e); return; } const i = +d.dataset.i, k = d.dataset.ok, o = k === 'col' ? listeDe(d.dataset.g)[i] : k === 'sec' ? cfg.sections[i] : k === 'fl' ? cfg.filtres[i] : k === 'pi' ? cfg.prog.inds[i] : k === 'pg' ? cfg.prog.pages[i] : null; if (o) o.o = d.open; }, true);
