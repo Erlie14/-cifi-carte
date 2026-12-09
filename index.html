@@ -285,7 +285,7 @@
   .rg-corps li { display:block !important; padding:0 !important; border:0 !important; margin:0 !important; } .rg-corps li > details, .rg-corps li > .rg-simple { width:100%; box-sizing:border-box; margin-top:6px; }
   details.regle > summary { padding:6px 8px; gap:6px; } details.regle > summary .rg-nom { min-width:0; } .rg-btns { flex:none; } .rg-btns button { padding:2px 7px !important; font-size:12px !important; }
   details.regle.el > summary::before { content:"⚙"; font-size:14px; } details.regle.el[open] > summary::before { content:"⚙"; color:var(--accent); } .rg-simple { padding:6px 8px; margin-top:6px; }
-  .prog-sc { font-size:13px; font-weight:600; margin:14px 0 2px; } .prog-tw { overflow-x:auto; } .prog-tab { width:100%; border-collapse:collapse; font-size:12px; } .prog-tab th, .prog-tab td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:top; } .prog-tab th { font-weight:600; color:var(--muted); }
+  .prog-sc { font-size:13px; font-weight:600; margin:14px 0 2px; } 
   .prog-leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--muted); margin:4px 0 8px; } .prog-leg i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
   .prog-focus { background:#fff3bf; border-radius:0; padding:6px 10px; font-size:13px; margin:6px 0; } .prog-focus button { margin-left:8px; font:inherit; font-size:12px; cursor:pointer; }
   .pal-lab { min-width:104px; font-size:13px; }
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '199';
+const VERSION = '200';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -416,8 +416,8 @@ const nInd = i => {
   let pal = Array.isArray(i.paliers) && i.paliers.length ? i.paliers.map(p => ({ de:Math.max(0, Math.min(1000, +p.de || 0)), couleur:hex(p.couleur) || '#2a9d8f' }))
     : [{ de:0, couleur:'#000091' }];   // une seule couleur au départ ; la personne ajoute des paliers si elle veut
   pal.sort((a, b) => a.de - b.de); pal[0].de = 0;
-  const r = { o:i.o === true, nom:String(i.nom || ''), tab:String(i.tab || ''), cn:String(i.cn || ''), cv:'', mode:i.mode === 'tel' ? 'tel' : 'barre', cvs:[], grp:String(i.grp || ''),   // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
-    texte:String(i.texte || ''), reste:i.reste === true, couleurReste:hex(i.couleurReste) || '#e1000f', leg:i.leg !== false && i.legPal !== false, val:['deux', 'ok', 'reste', 'rien'].includes(i.val) ? i.val : 'deux', etiq:i.etiq === true, libOk:String(i.libOk || ''), libReste:String(i.libReste || ''), paliers:pal };
+  const r = { o:i.o === true, nom:String(i.nom || ''), tab:String(i.tab || ''), cn:String(i.cn || ''), cv:'', cvs:[], grp:String(i.grp || ''),   // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
+    texte:String(i.texte || ''), reste:i.reste === true, couleurReste:hex(i.couleurReste) || '#e1000f', leg:i.leg !== false, val:['deux', 'ok', 'reste', 'rien'].includes(i.val) ? i.val : 'deux', etiq:i.etiq === true, libOk:String(i.libOk || ''), libReste:String(i.libReste || ''), paliers:pal };
   r.cvs = [...new Set((Array.isArray(i.cvs) ? i.cvs : [i.cv]).map(String).filter(Boolean))]; r.cv = r.cvs[0] || '';   // une ou plusieurs colonnes de valeur ; cv = la première
   return r;
 };
@@ -1257,17 +1257,10 @@ const warnInd = x => !x.tab || !x.cn || !x.cv;
 const formatPct = (tn, c) => ((((stylesT[tn] || {})[c] || {}).wo || {}).numMode === 'percent');   // la colonne est-elle au format « Pourcentage » dans Grist ?
 const progFerme = new Set();   // indicateurs repliés par la personne
 let progVue = '';   // vue affichée : les indicateurs portant ce nom de vue (les indicateurs sans vue sont dans toutes)
-function progBloc(I, P) {   // un élément : barres (une par colonne de valeur choisie) ou tableau tel quel
-  if (I.mode === 'tel') return progTel(I, P);
+function progBloc(I, P) {   // un élément : une barre par ligne, une série de barres par colonne de valeur choisie
   if (I.cvs.length < 2) return progBarres(I, P);
   const bl = I.cvs.map((c, n) => progBarres({ ...I, cv:c, texte:n ? '' : I.texte }, P));
   return { gc:I.grp, html:I.cvs.map((c, n) => `<h3 class="prog-sc">${esc(libelT(I.tab, c))}</h3>` + bl[n].html).join('') };
-}
-function progTel(I, P) {   // les lignes de la table, colonnes mises en forme comme dans Grist
-  const tT = I.tab; chargerLiees();
-  if (!refTabs[tT]) return { gc:'', html:`<p class="vide">${refEchec[tT] ? 'Impossible de lire la table « ' + esc(joli(tT)) + ' » : ' + esc(refEchec[tT]) : 'Chargement…'}</p>` };
-  const cols = [I.cn, ...I.cvs.filter(c => c !== I.cn)], rows = [...refTabs[tT].values()].filter(r => !(P.masq && (r[I.cn] === null || r[I.cn] === undefined || r[I.cn] === '')));
-  return { gc:'', html:`${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}` + (rows.length ? `<div class="prog-tw"><table class="prog-tab"><thead><tr>${cols.map(c => `<th scope="col">${esc(libelT(tT, c))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(String(fmtG(tT, c, r[c]) ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="vide">Aucune donnée.</p>') };
 }
 function progBarres(I, P) {   // une barre par ligne de la table choisie ; les calculs sont faits dans Grist, et le format de la colonne décide de l'affichage
   const tT = I.tab; chargerLiees();
@@ -1823,22 +1816,21 @@ function blocProg() {
     <label><input type="checkbox" data-a="pg" data-f="masqZero"${P.masqZero ? ' checked' : ''}> Valeur égale à 0</label>
     <p class="vide note">Chaque élément lit une table de Grist : une ligne par ligne de la table, avec des valeurs calculées dans Grist. Il ne suit donc pas la recherche et les filtres de la carte.</p></section>
     <section><h3>Lien vers la carte</h3>${blocLiens()}</section>
-    ${(() => { const elt = (x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], tel = x.mode === 'tel', pct = !tel && !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
+    ${(() => { const elt = (x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], pct = !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
       return rgd('pi', i, '', x.o, `<span class="rg-nom">${esc(x.nom || 'Élément ' + (i + 1))}</span>${warnInd(x) ? '<small class="res warn">⚠ à compléter</small>' : `<small class="res">${esc(joli(x.tab))}</small>`}<span class="rg-btns">${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
       `<div class="rg-sous">Données</div>
       <div class="rg-l2"><input type="text" ${A} data-f="nom" value="${esc(x.nom)}" placeholder="Nom de l’élément" aria-label="Nom de l’élément"></div>
-      <label>Affichage ${selectHtml(`${A} data-f="mode" aria-label="Affichage"`, [['barre', 'Barres de progression'], ['tel', 'Tableau tel quel']], x.mode)}</label>
       <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
       ${x.tab ? `<label>Colonne du nom de la barre ${selectHtml(`${A} data-f="cn" aria-label="Colonne du nom"`, colsT, x.cn, 'Colonne…')}</label>
-      <div class="rg-sous">${x.mode === 'tel' ? 'Colonnes affichées' : 'Colonnes affichées en barres (une barre par colonne cochée)'}</div>
-      <div class="pk-liste">${colsT.map(([v, t]) => v === x.cn ? '' : `<label><input type="checkbox" data-a="pcv" data-i="${i}" data-c="${esc(v)}"${x.cvs.includes(v) ? ' checked' : ''}> ${esc(t)}${x.mode !== 'tel' && formatPct(x.tab, v) ? ' <small class="res">(pourcentage)</small>' : ''}</label>`).join('')}</div>
-      ${x.cv && !tel ? `<p class="vide note">${pct ? 'Les colonnes au format Pourcentage affichent des barres de pourcentage.' : 'Aucune colonne choisie n’est au format Pourcentage dans Grist : les valeurs s’affichent telles quelles, sans « % ».'}</p>` : ''}` : ''}
-      ${tel ? '' : `<label>Colonne des points correspondant à la barre (pour le lien vers la carte) ${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>`}
+      <div class="rg-sous">Colonnes affichées en barres (une barre par colonne cochée)</div>
+      <div class="pk-liste">${colsT.map(([v, t]) => v === x.cn ? '' : `<label><input type="checkbox" data-a="pcv" data-i="${i}" data-c="${esc(v)}"${x.cvs.includes(v) ? ' checked' : ''}> ${esc(t)}${formatPct(x.tab, v) ? ' <small class="res">(pourcentage)</small>' : ''}</label>`).join('')}</div>
+      ${x.cv ? `<p class="vide note">${pct ? 'Les colonnes au format Pourcentage affichent des barres de pourcentage.' : 'Aucune colonne choisie n’est au format Pourcentage dans Grist : les valeurs s’affichent telles quelles, sans « % ».'}</p>` : ''}` : ''}
+      <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
       <label>Description (facultatif) <input type="text" ${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px"></label>
-      ${tel ? '' : sd('sd:pi' + i + ':bar', 'Barre', `
+      ${sd('sd:pi' + i + ':bar', 'Barre', `
       ${pct ? `<label><input type="checkbox" ${A} data-f="reste"${x.reste ? ' checked' : ''}> Afficher la part non atteinte (2ᵉ couleur)</label>` : ''}${pct && x.reste ? `<label>Couleur de la part non atteinte <input type="color" ${A} data-f="couleurReste" value="${x.couleurReste}"></label>` : ''}
       ${!pct ? `<label>Couleur des barres <input type="color" data-a="pp" data-i="${i}" data-j="0" data-f="couleur" value="${x.paliers[0].couleur}"></label>` : `<div class="rg-sous">Couleur de la barre selon le résultat</div>${x.paliers.map((q, j) => `<div class="rg-l2">${j === 0 ? `<span class="pal-lab">${x.paliers[1] ? 'Moins de ' + x.paliers[1].de + ' %' : 'Toutes les valeurs'}</span>` : `<span class="pal-lab">À partir de</span><input type="number" min="0" max="1000" data-a="pp" data-i="${i}" data-j="${j}" data-f="de" value="${q.de}" style="width:70px" aria-label="Seuil"> %`}<input type="color" data-a="pp" data-i="${i}" data-j="${j}" data-f="couleur" value="${q.couleur}" aria-label="Couleur">${j > 0 ? btn('pp-del', `data-i="${i}" data-j="${j}"`, ICO_SUPPR, 'Retirer ce palier') : ''}</div>`).join('')}${btn('pp-add', `data-i="${i}"`, '+ palier de couleur')}`}`)}
-      ${tel ? '' : sd('sd:pi' + i + ':txt', 'Texte et légende', `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
+      ${sd('sd:pi' + i + ':txt', 'Texte et légende', `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
       ${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="${esc(x.libOk)}" placeholder="ex. ciblés" style="max-width:140px"></label><label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="${esc(x.libReste)}" placeholder="ex. non ciblés" style="max-width:140px"></label>` : ''}
       ${x.cv ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste ? [['deux', 'Les deux parts'], ['ok', 'Seulement la part principale'], ['reste', 'Seulement le reste'], ['rien', 'Aucune']] : [['ok', 'La valeur'], ['rien', 'Aucune']]).map(([v, t]) => `<option value="${v}"${(x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien')) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}` : ''}`)}`); };
       let k = 0; return P.pages.map((g, p) => rgd('pg', p, '', g.o, `<span class="rg-nom">${esc(g.nom)}</span><small class="res">${g.elts.length} élément${g.elts.length > 1 ? 's' : ''}</small><span class="rg-btns">${btn('pg-up', `data-i="${p}"`, '▲', 'Monter')}${btn('pg-down', `data-i="${p}"`, '▼', 'Descendre')}${btn('pg-del', `data-i="${p}"`, ICO_SUPPR, 'Supprimer la page')}</span>`,
@@ -2132,7 +2124,7 @@ modal.addEventListener('change', e => {
     case 'cv': R.si[k].v = t.value; break;
     default: return;
   }
-  sauver(['add', 'tri-on', 'rcm', 'rct', 'cc', 'co', 'cn-on', 'cw-on', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || a === 'pg-nom' || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv', 'mode'].includes(t.dataset.f)) || (a === 'pc' && t.dataset.f === 'op') || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || a === 'tb-h' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)) || (a === 'tb-c' && t.dataset.f === 'c'));
+  sauver(['add', 'tri-on', 'rcm', 'rct', 'cc', 'co', 'cn-on', 'cw-on', 'rbm', 'rbn', 'rpum', 'eh-txt-on', 'rdm'].includes(a) || (a === 'eh' && t.dataset.f === 'fond') || (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) || a === 'pcv' || a === 'pg-nom' || (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) || (a === 'pc' && t.dataset.f === 'op') || (a === 'fl' && ['type', 'tous', 'fond-on', 'coul-on'].includes(t.dataset.f)) || (a === 'st' && /-on$/.test(t.dataset.f)) || ((a === 'lie' || a === 'tb') && /-on$/.test(t.dataset.f)) || (a === 'ms' && ['tab', 'rep'].includes(t.dataset.f)) || a === 'sec-type' || a === 'tb-h' || (a === 'lie' && ['table', 'mode', 'afficherVide', 'grp'].includes(t.dataset.f)) || (a === 'tb-c' && t.dataset.f === 'c'));
 });
 modal.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.a === 'pk-q' && picker) { picker.q = t.value; const q = sansAccent(t.value); modal.querySelectorAll('.pk-item').forEach(x => { x.style.display = !q || x.dataset.lib.includes(q) ? '' : 'none'; }); } });
 modal.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.gen')) return; if (d.dataset.ok === 'el') { if (d.open) elOuverts.add(d.dataset.e); else elOuverts.delete(d.dataset.e); return; } const i = +d.dataset.i, k = d.dataset.ok, o = k === 'col' ? listeDe(d.dataset.g)[i] : k === 'sec' ? cfg.sections[i] : k === 'fl' ? cfg.filtres[i] : k === 'pi' ? cfg.prog.inds[i] : k === 'pg' ? cfg.prog.pages[i] : null; if (o) o.o = d.open; }, true);
