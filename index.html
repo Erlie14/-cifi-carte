@@ -153,7 +153,7 @@
   .fiche dl { font-size:var(--fs-popup,13px); } .fp-corps dl { font-size:var(--fs-fiche,14px); }
   .fiche h3 { font-size:calc(var(--fs-popup,13px) + 3px); } .fp-tete h2 { font-size:calc(var(--fs-fiche,14px) + 4px); }
   dt.i { font-style:italic; }
-  .rg-lg { gap:6px; margin:4px 0; font-size:12px; } .rg-lt { flex:0 0 78px; font-size:12px; } .rg-lg select { max-width:150px; } .rg-lgl .rg-lt { flex-basis:150px; } .rg-lgl select { max-width:none; flex:1 1 0; min-width:0; } .btn-sens { white-space:nowrap; } .rg-lg input[type=text] { min-width:70px; }
+  .rg-lg { gap:6px; margin:4px 0; font-size:12px; } .rg-lt { flex:0 0 78px; font-size:12px; } .rg-lg select { max-width:150px; } .rg-lgl .rg-lt { flex-basis:150px; } .rg-lgl input[type=text] { flex:1 1 0; min-width:0; } .rg-lgl select { max-width:none; flex:1 1 0; min-width:0; } .btn-sens { white-space:nowrap; } .rg-lg input[type=text] { min-width:70px; }
   .rg-sd > summary { cursor:pointer; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin:10px 0 2px; } .rg-sd[open] > summary { margin-bottom:4px; }
   .rg-l2 label { display:inline-flex; align-items:center; gap:3px; margin:0; }
   .commune input { width:220px; box-sizing:border-box; }
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '193';
+const VERSION = '194';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -1540,7 +1540,7 @@ itiPanel.addEventListener('change', e => {
 
 const modal = document.createElement('div'); modal.id = 'reglages'; document.body.appendChild(modal);
 let onglet = 'points', minuteur, etatSauv = '';
-const listeDe = g => g === 'p' ? cfg.popup : g === 'i' ? cfg.itiCols : cfg.sections[+g].cols;
+const listeDe = g => g === 'p' ? cfg.popup : g === 'i' ? cfg.itiCols : g === 'f' ? cfg.filtres : cfg.sections[+g].cols;
 const deplacer = (l, i, d) => { const j = i + d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; };
 const LISTES = [   // les listes modifiables de la configuration : où elle est, quel numéro d'élément, quelles actions la déplacent ou en retirent un (sure : retrait en deux clics)
   { up:'up', down:'down', del:'del', l:b => listeDe(b.dataset.g), n:b => +b.dataset.i },
@@ -1784,17 +1784,16 @@ function blocFiltres() {
     ${rgd('el', '', 'data-e="rch"', elOuverts.has('rch'), `<span class="rg-nom">Barre de recherche</span><small class="res">recherche par texte</small>${GEAR}`, blocRecherche())}
     ${cfg.filtres.map((f, i) => { const A = `data-a="fl" data-i="${i}"`, I = `data-i="${i}"`, TL = { multi:'choix multiples', unique:'choix unique', oui:'case oui/non', curseur:'curseur oui/non' };
       return rgd('fl', i, '', f.o, `<span class="rg-nom">${esc(f.nom || (f.c ? libel(f.c) : 'Nouveau filtre'))}</span>${f.c ? `<small class="res">${TL[f.type]}</small>` : '<small class="res warn">⚠ choisissez une colonne</small>'}<span class="rg-btns">${btn('fl-up', I, '▲', 'Monter')}${btn('fl-down', I, '▼', 'Descendre')}${btn('fl-del', I, ICO_SUPPR, 'Supprimer')}</span>`,
-      `<div class="rg-l2">${selCol(`${A} data-f="c"`, f.c)}</div>
-      <div class="rg-l2"><input type="text" ${A} data-f="nom" value="${esc(f.nom)}" placeholder="Nom affiché (par défaut : ${esc(f.c ? libel(f.c) : 'nom de la colonne')})" aria-label="Nom affiché"></div>
-      <div class="rg-l2">${selectHtml(`${A} data-f="type" aria-label="Type de filtre"`, [['multi', 'Choix multiples (cases à cocher)'], ['unique', 'Choix unique (liste déroulante)'], ['oui', 'Oui / non : case « seulement les oui »'], ['curseur', 'Oui / non : curseur Tous · Oui · Non']], f.type)}
-      ${f.type === 'oui' || f.type === 'curseur' ? `<label>Texte qui signifie « oui » <input type="text" ${A} data-f="oui" value="${esc(f.oui)}" style="max-width:110px"></label>` : ''}${f.type === 'curseur' ? `<label>Texte qui signifie « non » <input type="text" ${A} data-f="non" value="${esc(f.non)}" style="max-width:110px"></label>` : ''}</div>
-      ${f.type === 'oui' ? `<div class="rg-l2"><label>Apparence ${selectHtml(`${A} data-f="bouton"`, [['', 'Case à cocher'], ['1', 'Bouton cliquable']], f.bouton ? '1' : '')}</label><label><input type="checkbox" ${A} data-f="def"${f.def ? ' checked' : ''}> Coché au départ</label></div>` : ''}
+      `${lig('Colonne', selCol(`${A} data-f="c"`, f.c), ' rg-lgl')}
+      ${lig('Nom affiché', `<input type="text" ${A} data-f="nom" value="${esc(f.nom)}" placeholder="par défaut : ${esc(f.c ? libel(f.c) : 'nom de la colonne')}" aria-label="Nom affiché">`, ' rg-lgl')}
+      ${lig('Type', selectHtml(`${A} data-f="type" aria-label="Type de filtre"`, [['multi', 'Choix multiples (cases à cocher)'], ['unique', 'Choix unique (liste déroulante)'], ['oui', 'Oui / non : case « seulement les oui »'], ['curseur', 'Oui / non : curseur Tous · Oui · Non']], f.type), ' rg-lgl')}
+      ${f.type === 'oui' || f.type === 'curseur' ? `<div class="rg-l2"><label>Texte qui signifie « oui » <input type="text" ${A} data-f="oui" value="${esc(f.oui)}" style="max-width:110px"></label>${f.type === 'curseur' ? `<label>Texte qui signifie « non » <input type="text" ${A} data-f="non" value="${esc(f.non)}" style="max-width:110px"></label>` : ''}</div>` : ''}
+      ${f.type === 'oui' ? `<div class="rg-l2"><label>Apparence ${selectHtml(`${A} data-f="bouton"`, [['', 'Case à cocher'], ['1', 'Bouton cliquable']], f.bouton ? '1' : '')}</label><label><input type="checkbox" ${A} data-f="def"${f.def ? ' checked' : ''}> Coché au départ</label></div>${f.bouton ? `<div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol (facultatif)" aria-label="Aide au survol"></div>` : ''}` : ''}
       ${f.type === 'multi' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="menu"${f.menu ? ' checked' : ''}> Afficher en liste déroulante</label><label><input type="checkbox" ${A} data-f="bt"${f.bt ? ' checked' : ''}> Afficher les boutons Tous / Aucun</label></div>` : ''}
       ${f.type === 'unique' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="tous"${f.tous ? ' checked' : ''}> Proposer une entrée « Tous »</label>${f.tous ? `<input type="text" ${A} data-f="tousTxt" value="${esc(f.tousTxt)}" placeholder="Tous" style="max-width:120px" aria-label="Texte de l’entrée Tous">` : '<span class="vide" style="font-size:12px">La première valeur est alors sélectionnée.</span>'}</div>` : ''}
-      <div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol (facultatif)" aria-label="Aide au survol"></div>
       ${tOn ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="hors"${f.hors ? ' checked' : ''}> Toujours visible (reste affiché quand « Filtres » est plié)</label></div>` : ''}
       <div class="rg-l2"><label><input type="checkbox" ${A} data-f="fond-on"${f.fond ? ' checked' : ''}> Fond</label><input type="color" ${A} data-f="fond" value="${f.fond || '#fff3bf'}"${f.fond ? '' : ' disabled'} aria-label="Couleur du fond"><label><input type="checkbox" ${A} data-f="coul-on"${f.coul ? ' checked' : ''}> Couleur du texte</label><input type="color" ${A} data-f="coul" value="${f.coul || '#161616'}"${f.coul ? '' : ' disabled'} aria-label="Couleur du texte"><label>Style ${selFonte(`${A} data-f="fonte"`, f.gras, f.ital)}</label></div>`); }).join('')}
-    <button type="button" class="rg-ajout" data-a="fl-add">+ Ajouter un filtre</button></section>
+    <button type="button" class="rg-ajout" data-a="pk-open" data-g="f">+ Ajouter des filtres…</button></section>
     <section><h3>Présentation des filtres</h3>
     <label>Hauteur maximale des listes dépliées <input type="number" min="0" max="1500" data-o="liste_max" data-zero="1" value="${+opt('liste_max', 0) || ''}" placeholder="aucune limite" style="width:120px"> px</label>
     <label><input type="checkbox" data-o="filtres_titre_on"${tOn ? ' checked' : ''}> Afficher un titre pliable au-dessus des filtres</label>
@@ -2006,7 +2005,7 @@ modal.addEventListener('click', e => {
     case 'reduire': modal.classList.toggle('reduit'); majCfgClasses(); return;
     case 'pk-open': picker = { g, q:'', sel:new Set() }; dessiner(); return;
     case 'pk-cancel': picker = null; dessiner(); return;
-    case 'pk-add': { const l = listeDe(picker.g); picker.sel.forEach(c => { if (!l.some(x => x.c === c)) l.push({ c, nom:'', gn:false, gi:false, vg:false, vi:false, ta:'', cn:'', cw:'', o:false }); }); picker = null; break; }
+    case 'pk-add': { const l = listeDe(picker.g); picker.sel.forEach(c => { if (!l.some(x => x.c === c)) l.push(picker.g === 'f' ? nFiltre({ c, type:types[c] === 'Bool' ? 'oui' : 'multi' }) : { c, nom:'', gn:false, gi:false, vg:false, vi:false, ta:'', cn:'', cw:'', o:false }); }); picker = null; break; }
     case 'pk-all': { const it = [...modal.querySelectorAll('.pk-item')].filter(x => x.style.display !== 'none'), tout = it.length && it.every(x => x.querySelector('input').checked); it.forEach(x => { const c = x.querySelector('input'); c.checked = !tout; if (tout) picker.sel.delete(c.dataset.c); else picker.sel.add(c.dataset.c); }); const n = modal.querySelector('#pk-n'); if (n) n.textContent = picker.sel.size; return; }
     case 'rdup': cfg.regles.splice(r + 1, 0, JSON.parse(JSON.stringify(cfg.regles[r]))); break;
     case 'exp': { const o = {}; Object.keys(opts).forEach(x => { if (x !== 'cfg' && x !== '_maj') o[x] = opts[x]; }); const ta = modal.querySelector('#rg-exp'); ta.value = JSON.stringify({ cifi:'configuration', version:VERSION, cfg, options:o }); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* copie manuelle */ } etat(ok ? '✓ Réglages exportés et copiés' : 'Réglages exportés : copiez le texte'); return; }
@@ -2028,7 +2027,6 @@ modal.addEventListener('click', e => {
     case 'radd': cfg.regles.push(nRegle({ o:true, si:[{ c:'', op:'=', v:'' }], couleur:'#e1000f' })); break;
     case 'cadd': cfg.regles[r].si.push({ c:'', op:'=', v:'' }); break;
     case 'cdel': cfg.regles[r].si.splice(k, 1); break;
-    case 'fl-add': cfg.filtres.push(nFiltre({})); break;
     case 'ms-prev': msgTxt = msgTexte(); if (msgTxt) afficherMessage(); else bandeau('Aucun message : choisissez une table et une colonne contenant du texte.'); return;
     case 'rc-add': cfg.recherche.cols.push({ c:'', nom:'' }); break;
     case 'pp-add': { const X = cfg.prog.inds[i], l = X.paliers[X.paliers.length - 1]; X.paliers.push({ de:Math.min(1000, l.de + 10), couleur:'#2a9d8f' }); break; }
