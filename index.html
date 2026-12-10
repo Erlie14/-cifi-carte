@@ -178,6 +178,7 @@
   #iti-panel { position:absolute; top:0; right:0; bottom:0; width:min(420px,100%); z-index:1100; background:#fff; box-shadow:-4px 0 18px #0003; display:flex; flex-direction:column; transform:translateX(105%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
   #iti-panel.ouvert { transform:none; visibility:visible; }
   .iti-ligne { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px; font-size:14px; }
+  .iti-optlib { align-self:center; font-size:13px; }
   .iti-actions { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
   .iti-btn2.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .iti-actions button, .iti-btn2 { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:0; background:#fff; cursor:pointer; color:var(--ink); }
@@ -312,7 +313,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '215';
+const VERSION = '217';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -1368,11 +1369,10 @@ function itiResHtml() {   // résultats sous le champ actif : points de la carte
   const A = iti.adr, adr = A.q.trim().length >= 3 && !A.res.length ? `<li><button type="button" data-i="adr-go">🔎 Chercher l’adresse « ${esc(A.q.trim())} »</button></li>` : '';
   return A.pts.map((r, k) => `<li><button type="button" data-i="pt-ok" data-k="${k}">📌 ${esc(r.lib)}</button></li>`).join('') + A.res.map((r, k) => `<li><button type="button" data-i="adr-ok" data-k="${k}">🔎 ${esc(r.lib)}</button></li>`).join('') + adr + (A.msg ? `<li class="msg">${esc(A.msg)}</li>` : '');
 }
-let itiOptOuvert = false;   // le menu « Optimiser par » est replié tant qu'on ne clique pas dessus
 function itiOptHtml() {   // « Optimiser par » : visible si au moins un ordre est proposé ; l'ordre par le trajet est appliqué dès le départ, la colonne est un interrupteur qui y revient
   const tr = opt('iti_aff_opt', true) !== false, col = opt('iti_col', ''), B = (a, on, t) => `<button type="button" data-i="${a}" class="iti-btn2${on ? ' on' : ''}" aria-pressed="${on}">${on ? '✓ ' : ''}${t}</button>`;
   if (!iti.ids.length || (!tr && !col)) return '';
-  return `<div class="iti-actions"><button type="button" data-i="opt-menu" class="iti-btn2" aria-expanded="${itiOptOuvert}">Optimiser par ${itiOptOuvert ? '▴' : '▾'}</button></div>` + (!itiOptOuvert ? '' : `<div class="iti-actions">${tr ? B('opt', itiOrdre === 'trajet', 'Par le trajet') : ''}${col ? B('opt-col', itiOrdre === 'col', 'Par ' + esc(libel(col))) + `<button type="button" data-i="opt-dir" class="iti-btn2${itiOrdre === 'col' ? ' on' : ''}" title="Inverser l’ordre" aria-label="Inverser l’ordre (actuellement ${itiDir === 'desc' ? 'décroissant' : 'croissant'})">${itiDir === 'desc' ? '↓' : '↑'}</button>` : ''}</div>`);
+  return `<div class="iti-actions iti-optim" role="group" aria-label="Optimiser par"><span class="iti-optlib">Optimiser par :</span>${tr ? B('opt', itiOrdre === 'trajet', 'Par le trajet') : ''}${col ? B('opt-col', itiOrdre === 'col', 'Par ' + esc(libel(col))) + `<button type="button" data-i="opt-dir" class="iti-btn2${itiOrdre === 'col' ? ' on' : ''}" title="Inverser l’ordre" aria-label="Inverser l’ordre (actuellement ${itiDir === 'desc' ? 'décroissant' : 'croissant'})">${itiDir === 'desc' ? '↓' : '↑'}</button>` : ''}</div>`;
 }
 function itiDessiner() {
   const legDe = k => iti.legs.length ? iti.legs[iti.depart ? k : k - 1] : undefined;
@@ -1484,7 +1484,6 @@ itiPanel.addEventListener('click', e => {
     case 'vider': iti.valide = false; iti.ids = []; iti.depart = iti.arrivee = null; iti.departLib = iti.arriveeLib = ''; iti.departId = iti.arriveeId = undefined; iti.adr = nouvAdr(); attendDepart = false; itiOrdre = 'trajet'; itiReset(); break;   // remet tout à zéro : départ, arrivée, étapes et trajet
     case 'up': case 'down': { const j = k + (a === 'up' ? -1 : 1); if (j >= 0 && j < iti.ids.length) { [iti.ids[k], iti.ids[j]] = [iti.ids[j], iti.ids[k]]; itiOrdre = null; itiReset(); } break; }
     case 'del': iti.ids.splice(k, 1); itiReset(); break;
-    case 'opt-menu': itiOptOuvert = !itiOptOuvert; itiDessiner(); return;
     case 'opt': case 'opt-col': case 'opt-dir': { const avait = !!iti.total; if (a === 'opt-dir') itiDir = itiDir === 'desc' ? 'asc' : 'desc'; itiOptimiser(a === 'opt-dir' || (a === 'opt-col' && itiOrdre !== 'col')); if (avait) { itiCalculer(); return; } break; }   // un trajet déjà calculé est refait avec le nouvel ordre
     case 'plus': iti.adr = { ...nouvAdr('etape'), ouvert:!(iti.adr.ouvert && iti.adr.role === 'etape') }; if (!iti.adr.ouvert) attendDepart = false; itiDessiner(); { const q = itiPanel.querySelector('[data-iti-q="etape"]'); if (iti.adr.ouvert && q) q.focus(); } return;   // le champ s'ouvre et prend le focus : le choix sur la carte s'active
     case 'fin-etape': attendDepart = false; break;
@@ -1824,10 +1823,10 @@ function blocProg() {
     ${(() => { const elt = (x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], pct = !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
       return rgd('pi', i, '', x.o, `<span class="rg-nom">${esc(x.nom || 'Élément ' + (i + 1))}</span>${warnInd(x) ? '<small class="res warn">⚠ à compléter</small>' : `<small class="res">${esc(joli(x.tab))}</small>`}<span class="rg-btns">${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
       `<div class="rg-sous">Données</div>
-      <div class="rg-l2"><input type="text" ${A} data-f="nom" value="${esc(x.nom)}" placeholder="Nom de l’élément" aria-label="Nom de l’élément"></div>
+      <label>Titre de l’élément <input type="text" ${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Contrôles réalisés" style="max-width:260px"></label>
       <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
-      ${x.tab ? `<label>Colonne du nom de la barre ${selectHtml(`${A} data-f="cn" aria-label="Colonne du nom"`, colsT, x.cn, 'Colonne…')}</label>
-      <div class="rg-sous">Colonnes affichées en barres (une barre par colonne cochée)</div>
+      ${x.tab ? `<label>Une barre par… ${selectHtml(`${A} data-f="cn" aria-label="Une barre par (colonne)"`, colsT, x.cn, 'Colonne…')}</label>
+      <div class="rg-sous">Valeur affichée (cochez une ou plusieurs colonnes)</div>
       <div class="pk-liste">${colsT.map(([v, t]) => v === x.cn ? '' : `<label><input type="checkbox" data-a="pcv" data-i="${i}" data-c="${esc(v)}"${x.cvs.includes(v) ? ' checked' : ''}> ${esc(t)}${formatPct(x.tab, v) ? ' <small class="res">(pourcentage)</small>' : ''}</label>`).join('')}</div>
       ${x.cv ? `<p class="vide note">${pct ? 'Une colonne au format Pourcentage dans Grist affiche une barre de pourcentage.' : 'Aucune colonne choisie n’est au format Pourcentage dans Grist. Les valeurs s’affichent telles quelles, sans « % ».'}</p>` : ''}` : ''}
       <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
