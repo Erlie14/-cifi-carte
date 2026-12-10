@@ -312,7 +312,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '205';
+const VERSION = '206';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -1695,7 +1695,7 @@ const GEAR = '<span class="gear" aria-hidden="true">⚙</span>';
 function blocElt(k) {   // réglages d’un élément : le texte et l’icône de son titre (les boutons se règlent dans Panneaux et Barre de boutons) et ses styles
   const L_ = ['iti', 'prog', 'liste'].includes(k) ? null : LIB[k], HINTS = { commune:'Texte de la barre de recherche de commune' };
   return (L_ ? `<div class="rg-l2"><input type="text" data-o="${L_[0]}" value="${esc(opt(L_[0], L_[1]))}" placeholder="${esc(HINTS[k] || 'Texte affiché')}" style="flex:1;min-width:150px" aria-label="Texte : ${esc(ELTS_GAUCHE[k])}"></div>` : '')
-    + (k === 'iti' ? `<div class="rg-l2"><input type="text" data-o="iti_titre" value="${esc(opt('iti_titre', 'Itinéraire'))}" placeholder="Titre" style="flex:1;min-width:200px" aria-label="Titre"></div><div class="rg-l2"><input type="text" data-o="iti_avert" value="${esc(optBrut('iti_avert', ITI_AVERT))}" placeholder="Avertissement (vide = masqué)" style="flex:1;min-width:200px" aria-label="Avertissement"></div><div class="rg-l2"><input type="text" data-o="iti_avert_pied" value="${esc(optBrut('iti_avert_pied', ITI_AVERT_PIED))}" placeholder="Avertissement supplémentaire pour l’itinéraire à pied (vide = masqué)" style="flex:1;min-width:200px" aria-label="Avertissement à pied"></div>` : '')
+    + (k === 'iti' ? `<div class="rg-l2"><input type="text" data-o="iti_titre" value="${esc(opt('iti_titre', 'Itinéraire'))}" placeholder="Titre" style="flex:1;min-width:200px" aria-label="Titre"></div><div class="rg-l2"><input type="text" data-o="iti_avert" value="${esc(optBrut('iti_avert', ITI_AVERT))}" placeholder="Avertissement (laissez vide pour le masquer)" style="flex:1;min-width:200px" aria-label="Avertissement"></div><div class="rg-l2"><input type="text" data-o="iti_avert_pied" value="${esc(optBrut('iti_avert_pied', ITI_AVERT_PIED))}" placeholder="Avertissement supplémentaire pour l’itinéraire à pied (laissez vide pour le masquer)" style="flex:1;min-width:200px" aria-label="Avertissement à pied"></div>` : '')
     + (ELT_STYLES[k] || []).map(blocStyleTexte).join('');
 }
 const sectionElt = (k, titre) => { const c = blocElt(k); return c ? `<section><h3>${titre}</h3>${c}</section>` : ''; };
@@ -1713,14 +1713,14 @@ function blocEncarts() {
     const els = e.elts.map(k => { const X = `data-e="${i}:${k}"`; return `<li><div class="rg-simple"><span class="rg-nom">${esc(ELTS_GAUCHE[k])}${cfg.barre.boutons.some(b => b.id === k && b.on) ? ' <small>⚠ déjà dans la barre de boutons : il ne s’affiche pas ici</small>' : ''}</span><span class="rg-btns">${btn('en-el-up', X, '▲', 'Monter')}${btn('en-el-down', X, '▼', 'Descendre')}${btn('en-el-del', X, ICO_SUPPR, 'Retirer du panneau')}</span></div></li>`; }).join('');
     const autres = Object.keys(ELTS_GAUCHE).filter(k => !e.elts.includes(k)).map(k => [`${i}:${k}`, ELTS_GAUCHE[k] + (place.has(k) ? ' (déplacer ici)' : '')]);
     const direct = estAction(e);   // un seul bouton d'action : pas de panneau à régler
-    const corps = `<div class="rg-l2"><input type="text" ${D} data-f="titre" value="${esc(e.titre)}" placeholder="Titre, avec une icône si vous le souhaitez (variables : {n} points affichés, {(n)} la même entre parenthèses, {total} au total)" style="flex:1;min-width:150px" aria-label="Titre du panneau"></div>
+    const corps = `<div class="rg-l2"><input type="text" ${D} data-f="titre" value="${esc(e.titre)}" placeholder="Titre du panneau, avec une icône si vous le souhaitez. Variables : {n} points affichés, {(n)} idem entre parenthèses, {total} tous les points." style="flex:1;min-width:150px" aria-label="Titre du panneau"></div>
             <div class="rg-l2">${ck('pliable', 'Format bouton')}${e.pliable ? ck('ouvD', 'Ouvert au démarrage') : ''}</div>
-      ${direct ? '' : sd('sd:' + e.id + ':ouv', 'Ouverture et taille', `<div class="rg-l2"><label>Ouverture ${selectHtml(`${D} data-f="ouv"`, ouvChoix(cfg.disposition.sens), e.ouv)}</label></div><p class="vide note">Un volet recouvre la carte sur toute sa hauteur ; un seul est ouvert à la fois.</p><div class="rg-l2"><label>Largeur du panneau ${num('larg', 800, 'auto', 80)} px</label><label>Hauteur ${num('haut', 1200, 'auto', 40)} px</label></div>`)}
+      ${direct ? '' : sd('sd:' + e.id + ':ouv', 'Ouverture et taille', `<div class="rg-l2"><label>Ouverture ${selectHtml(`${D} data-f="ouv"`, ouvChoix(cfg.disposition.sens), e.ouv)}</label></div><p class="vide note">Un volet s’ouvre sur le bord de l’écran, sur toute la hauteur de la carte. Un seul volet est ouvert à la fois.</p><div class="rg-l2"><label>Largeur du panneau ${num('larg', 800, 'auto', 80)} px</label><label>Hauteur ${num('haut', 1200, 'auto', 40)} px</label></div>`)}
       ${direct ? '' : e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('') ? `<div class="rg-sous">Boutons dans ce panneau</div>${e.elts.filter(k => ['liste', 'iti', 'prog'].includes(k)).map(k => boutonPanneau(k, !e.pliable)).join('')}` : ''}
       ${sd('sd:' + e.id + ':app', 'Apparence du bouton', `      <div class="rg-sous">Cadre</div>
       <div class="rg-l2">${ck('fond', 'Fond')}${coul('fondc', '#ffffff', 'Couleur du fond')}${ck('ombre', 'Ombre')}</div>
 `)}
-      <div class="rg-sous">Contenu (dans l’ordre d’affichage)</div><ul>${els || '<li class="vide">Aucun élément : le panneau restera vide et caché.</li>'}</ul>${menuAjout('en' + i, autres, 'en-el-add', 'Ajouter un élément')}`;
+      <div class="rg-sous">Contenu (dans l’ordre d’affichage)</div><ul>${els || '<li class="vide">Ce panneau est vide : il ne sera pas affiché.</li>'}</ul>${menuAjout('en' + i, autres, 'en-el-add', 'Ajouter un élément')}`;
     return `<li>${rgd('el', '', `data-e="enc:${e.id}"`, elOuverts.has('enc:' + e.id), `<span class="rg-nom">${esc(e.titre || 'Panneau sans titre')}</span>${GEAR}${btns}`, corps)}</li>`;
   }).join('');
   const dp = cfg.disposition, D2 = 'data-a="disp"';
@@ -1733,12 +1733,12 @@ function blocEncarts() {
     <div class="rg-l2"><label><input type="checkbox" ${D2} data-f="tGras"${dp.tGras ? ' checked' : ''}> Gras</label><label><input type="checkbox" ${D2} data-f="tItal"${dp.tItal ? ' checked' : ''}> Italique</label><label>Taille <input type="number" min="0" max="40" ${D2} data-f="tTaille" value="${dp.tTaille || ''}" placeholder="auto" style="width:70px"> px</label><label>Couleur <input type="color" ${D2} data-f="tCoul" value="${dp.tCoul || '#161616'}" aria-label="Couleur du titre"></label></div>
     <label><input type="checkbox" ${D2} data-f="unif"${dp.unif ? ' checked' : ''}> Même taille pour tous les boutons</label>
     ${dp.unif ? `<div class="rg-l2"><label>Largeur <input type="number" min="60" max="600" ${D2} data-f="uw" value="${dp.uw || ''}" placeholder="auto" style="width:80px"> px</label><label>Hauteur <input type="number" min="24" max="200" ${D2} data-f="uh" value="${dp.uh || ''}" placeholder="auto" style="width:80px"> px</label></div>` : ''}</section>
-    <section><h3>Panneaux</h3><p class="vide note">Chaque panneau est indépendant. ▲ ▼ changent l’ordre (de gauche à droite), ⚙ ouvre ses réglages.</p>
+    <section><h3>Panneaux</h3><p class="vide note">Chaque panneau se règle séparément. Changez l’ordre avec ▲ ▼ ou en glissant la ligne ; ⚙ ouvre ses réglages.</p>
     <div class="rg-ajout-zone"><button type="button" class="rg-ajout" data-a="enc-add">＋ Ajouter un panneau</button></div><ul>${lignes}</ul></section>`;
 }
 function blocBoutonsBarre() {
   const b = cfg.barre, vis = b.boutons.filter(x => x.on), cache = b.boutons.filter(x => !x.on);
-  return `<section><h3>Boutons de la barre</h3><p class="vide note">Un bouton placé dans la barre n’est plus affiché dans les panneaux.</p>
+  return `<section><h3>Boutons de la barre</h3><p class="vide note">Un bouton placé dans la barre de boutons n’apparaît plus dans les panneaux.</p>
     ${menuAjout('barre', cache.map(x => [x.id, NOMS_BARRE[x.id]]), 'bb-add', 'Ajouter un bouton')}<ul>${vis.map(x => { const E = `data-e="${x.id}"`; return `<li>${rgd('el', '', `data-e="b:${x.id}"`, elOuverts.has('b:' + x.id), `<span class="rg-nom">${esc(NOMS_BARRE[x.id])}</span>${GEAR}<span class="rg-btns">${btn('bb-up', E, '▲', 'Monter')}${btn('bb-down', E, '▼', 'Descendre')}${btn('bb-del', E, ICO_SUPPR, 'Retirer de la barre')}</span>`,
       `<div class="rg-l2"><input type="text" data-a="bb-b" ${E} data-f="txt" value="${esc(x.txt)}" placeholder="Symbole ou emoji" style="max-width:150px" aria-label="Symbole"><input type="text" data-a="bb-b" ${E} data-f="ti" value="${esc(x.ti)}" placeholder="Nom du bouton (affiché au survol)" style="flex:1;min-width:150px" aria-label="Nom du bouton"></div>`
       + (x.id === 'legende' ? `<div class="rg-sous">Fenêtre de la légende</div>${champNb('taille_legende', 'Taille du texte', 10, 22, 13)}${champNb('larg_pop_leg', 'Largeur', 200, 560, 260)}${champNb('haut_pop_leg', 'Hauteur maximale', 120, 700, 360)}` : ''))}</li>`; }).join('')}</ul></section>`;
@@ -1767,7 +1767,7 @@ function carteRegle(r, i) {
   </div></details>`;
 }
 function blocSauvegarde() {
-  return `<section><h3>Sauvegarde et partage des réglages</h3><p class="vide note">Exportez vos réglages sous forme de texte pour les conserver ou les copier dans un autre document ; importez un texte exporté pour l’appliquer ici.</p>
+  return `<section><h3>Sauvegarde et partage des réglages</h3><p class="vide note">Exportez vos réglages en texte pour les conserver ou les reprendre dans un autre widget. Pour les appliquer ici, collez un texte exporté et importez-le.</p>
     <div class="rg-l2"><button type="button" data-a="exp">Exporter les réglages</button></div>
     <textarea id="rg-exp" readonly rows="4" style="width:100%;font:12px monospace;margin-top:6px" placeholder="Le texte exporté apparaît ici" aria-label="Réglages exportés"></textarea>
     <div class="rg-sous">Importer</div><textarea id="rg-imp" rows="4" style="width:100%;font:12px monospace" placeholder="Collez ici des réglages exportés" aria-label="Réglages à importer"></textarea>
@@ -1775,7 +1775,7 @@ function blocSauvegarde() {
 }
 function blocMessages() {
   const m = cfg.message, A = f => `data-a="ms" data-f="${f}"`, tabs = tabsOpt(), cols = m.tab ? colsOpt(colsDe(m.tab), c => libelT(m.tab, c)) : [], txt = msgTexte();
-  return `<p class="vide note">Un message passager s’affiche en bandeau sur la carte. Son texte est la première valeur non vide d’une colonne d’une table Grist : pour le changer, modifiez la table (couleurs et mise en forme du texte non prises en compte).</p>
+  return `<p class="vide note">Une bande d’informations s’affiche en haut de la carte. Son texte est la première valeur non vide d’une colonne d’une table Grist : pour le changer, modifiez cette table. Les couleurs et la mise en forme de Grist ne sont pas reprises.</p>
     ${lig('Texte lu dans', selectHtml(A('tab') + ' aria-label="Table"', tabs, m.tab, 'Table…') + selectHtml(A('col') + ' aria-label="Colonne"', cols, m.col, 'Colonne…'))}
     ${m.tab && m.col ? `<div class="rg-l2"><small class="res${txt ? '' : ' warn'}">${txt ? 'Message actuel : ' + esc(txt.slice(0, 80)) : '⚠ colonne vide : aucun message'}</small>${btn('ms-prev', '', 'Aperçu')}</div>` : ''}
     ${lig('Type de message', selectHtml(A('style'), [['info', 'Information'], ['attention', 'Attention'], ['urgent', 'Urgent']], m.style))}
@@ -1787,13 +1787,13 @@ function blocRecherche() {
   const R = cfg.recherche;
   return `${R.cols.map((x, i) => `<div class="rg-sec">${selCol(`data-a="rcr" data-i="${i}" data-f="c"`, x.c)}<input type="text" data-a="rcr" data-i="${i}" data-f="nom" value="${esc(x.nom)}" placeholder="Libellé (facultatif)" aria-label="Libellé">${btn('rc-up', `data-i="${i}"`, '▲', 'Monter')}${btn('rc-down', `data-i="${i}"`, '▼', 'Descendre')}${btn('rc-del', `data-i="${i}"`, ICO_SUPPR, 'Retirer')}</div>`).join('')}
     <button type="button" class="rg-ajout" data-a="rc-add">+ Ajouter un champ de recherche</button>
-    <p class="vide note nh">Le nom du point est toujours inclus dans la recherche. Avec plusieurs mots, tous doivent être trouvés.</p>${blocElt('q')}`;
+    <p class="vide note nh">La recherche porte toujours sur le nom du point. Avec plusieurs mots, le point doit tous les contenir.</p>${blocElt('q')}`;
 }
 function blocFiltres() {
   return `<section><h3>Recherche de commune</h3>${blocElt('commune')}
     ${lig('Emplacement', selectHtml('data-a="commune-pos"', [['filtres', 'Avec les filtres'], ['barre', 'Dans la barre de boutons']], barreOn('commune') ? 'barre' : 'filtres'), ' rg-lgl')}
     ${optCase('commune_filtre', 'Ne garder que les points situés dans la commune')}${optCase('commune_contour', 'Tracer le contour de la commune sur la carte')}</section>
-    <section><h3>Filtres</h3><p class="vide note">La barre de recherche est le premier filtre. L’ordre sur la carte se règle dans l’onglet Panneaux.</p>
+    <section><h3>Filtres</h3><p class="vide note">La barre de recherche se place en premier. Son ordre d’affichage se règle dans l’onglet Panneaux.</p>
     ${rgd('el', '', 'data-e="rch"', elOuverts.has('rch'), `<span class="rg-nom">Barre de recherche</span><small class="res">recherche par texte</small>${GEAR}`, blocRecherche())}
     ${cfg.filtres.map((f, i) => { const A = `data-a="fl" data-i="${i}"`, I = `data-i="${i}"`, TL = { multi:'choix multiples', unique:'choix unique', oui:'case oui/non', curseur:'curseur oui/non' };
       return rgd('fl', i, '', f.o, `<span class="rg-nom">${esc(f.nom || (f.c ? libel(f.c) : 'Nouveau filtre'))}</span>${f.c ? `<small class="res">${TL[f.type]}</small>` : '<small class="res warn">⚠ choisissez une colonne</small>'}<span class="rg-btns">${btn('fl-up', I, '▲', 'Monter')}${btn('fl-down', I, '▼', 'Descendre')}${btn('fl-del', I, ICO_SUPPR, 'Supprimer')}</span>`,
@@ -1801,7 +1801,7 @@ function blocFiltres() {
       ${lig('Nom affiché', `<input type="text" ${A} data-f="nom" value="${esc(f.nom)}" placeholder="par défaut : ${esc(f.c ? libel(f.c) : 'nom de la colonne')}" aria-label="Nom affiché">`, ' rg-lgl')}
       ${lig('Type', selectHtml(`${A} data-f="type" aria-label="Type de filtre"`, [['multi', 'Choix multiples (cases à cocher)'], ['unique', 'Choix unique (liste déroulante)'], ['oui', 'Oui / non : case « seulement les oui »'], ['curseur', 'Oui / non : curseur Tous · Oui · Non']], f.type), ' rg-lgl')}
       ${f.type === 'oui' || f.type === 'curseur' ? `<div class="rg-l2"><label>Texte qui signifie « oui » <input type="text" ${A} data-f="oui" value="${esc(f.oui)}" style="max-width:110px"></label>${f.type === 'curseur' ? `<label>Texte qui signifie « non » <input type="text" ${A} data-f="non" value="${esc(f.non)}" style="max-width:110px"></label>` : ''}</div>` : ''}
-      ${f.type === 'oui' ? `<div class="rg-l2"><label>Apparence ${selectHtml(`${A} data-f="bouton"`, [['', 'Case à cocher'], ['1', 'Bouton cliquable']], f.bouton ? '1' : '')}</label><label><input type="checkbox" ${A} data-f="def"${f.def ? ' checked' : ''}> Coché au départ</label></div>${f.bouton ? `<div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol (facultatif)" aria-label="Aide au survol"></div>` : ''}` : ''}
+      ${f.type === 'oui' ? `<div class="rg-l2"><label>Apparence ${selectHtml(`${A} data-f="bouton"`, [['', 'Case à cocher'], ['1', 'Bouton cliquable']], f.bouton ? '1' : '')}</label><label><input type="checkbox" ${A} data-f="def"${f.def ? ' checked' : ''}> Coché au départ</label></div>${f.bouton ? `<div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol, facultatif" aria-label="Aide au survol"></div>` : ''}` : ''}
       ${f.type === 'multi' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="menu"${f.menu ? ' checked' : ''}> Afficher en liste déroulante</label><label><input type="checkbox" ${A} data-f="bt"${f.bt ? ' checked' : ''}> Afficher les boutons Tous / Aucun</label></div>` : ''}
       ${f.type === 'unique' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="tous"${f.tous ? ' checked' : ''}> Proposer une entrée « Tous »</label>${f.tous ? `<input type="text" ${A} data-f="tousTxt" value="${esc(f.tousTxt)}" placeholder="Tous" style="max-width:120px" aria-label="Texte de l’entrée Tous">` : '<span class="vide" style="font-size:12px">La première valeur est alors sélectionnée.</span>'}</div>` : ''}
       <div class="rg-l2"><label><input type="checkbox" ${A} data-f="fond-on"${f.fond ? ' checked' : ''}> Fond</label><input type="color" ${A} data-f="fond" value="${f.fond || '#fff3bf'}"${f.fond ? '' : ' disabled'} aria-label="Couleur du fond"><label><input type="checkbox" ${A} data-f="coul-on"${f.coul ? ' checked' : ''}> Couleur du texte</label><input type="color" ${A} data-f="coul" value="${f.coul || '#161616'}"${f.coul ? '' : ' disabled'} aria-label="Couleur du texte"><label>Style ${selFonte(`${A} data-f="fonte"`, f.gras, f.ital)}</label></div>`); }).join('')}
@@ -1819,7 +1819,7 @@ function blocProg() {
     <div class="rg-sous">Lignes à masquer (tous les éléments)</div>
     <label><input type="checkbox" data-a="pg" data-f="masq"${P.masq ? ' checked' : ''}> Lignes incomplètes (nom ou valeur vide)</label>
     <label><input type="checkbox" data-a="pg" data-f="masqZero"${P.masqZero ? ' checked' : ''}> Valeur égale à 0</label>
-    <p class="vide note">Chaque élément lit une table de Grist : une ligne par ligne de la table, avec des valeurs calculées dans Grist. Il ne suit donc pas la recherche et les filtres de la carte.</p></section>
+    <p class="vide note">Chaque élément affiche une table de Grist : une barre par ligne. Les valeurs sont calculées dans Grist. Elles ne changent pas avec la recherche ni avec les filtres de la carte.</p></section>
     <section><h3>Lien vers la carte</h3>${blocLiens()}</section>
     ${(() => { const elt = (x, i) => { const A = `data-a="pi" data-i="${i}"`, colsT = x.tab ? colsOpt(colsDe(x.tab), c => libelT(x.tab, c)) : [], pct = !!(x.tab && x.cvs.some(c => formatPct(x.tab, c)));
       return rgd('pi', i, '', x.o, `<span class="rg-nom">${esc(x.nom || 'Élément ' + (i + 1))}</span>${warnInd(x) ? '<small class="res warn">⚠ à compléter</small>' : `<small class="res">${esc(joli(x.tab))}</small>`}<span class="rg-btns">${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
@@ -1829,17 +1829,17 @@ function blocProg() {
       ${x.tab ? `<label>Colonne du nom de la barre ${selectHtml(`${A} data-f="cn" aria-label="Colonne du nom"`, colsT, x.cn, 'Colonne…')}</label>
       <div class="rg-sous">Colonnes affichées en barres (une barre par colonne cochée)</div>
       <div class="pk-liste">${colsT.map(([v, t]) => v === x.cn ? '' : `<label><input type="checkbox" data-a="pcv" data-i="${i}" data-c="${esc(v)}"${x.cvs.includes(v) ? ' checked' : ''}> ${esc(t)}${formatPct(x.tab, v) ? ' <small class="res">(pourcentage)</small>' : ''}</label>`).join('')}</div>
-      ${x.cv ? `<p class="vide note">${pct ? 'Les colonnes au format Pourcentage affichent des barres de pourcentage.' : 'Aucune colonne choisie n’est au format Pourcentage dans Grist : les valeurs s’affichent telles quelles, sans « % ».'}</p>` : ''}` : ''}
+      ${x.cv ? `<p class="vide note">${pct ? 'Une colonne au format Pourcentage dans Grist affiche une barre de pourcentage.' : 'Aucune colonne choisie n’est au format Pourcentage dans Grist. Les valeurs s’affichent telles quelles, sans « % ».'}</p>` : ''}` : ''}
       <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
       <label>Description (facultatif) <input type="text" ${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px"></label>
       ${sd('sd:pi' + i + ':bar', 'Barre', `
       ${pct ? `<label><input type="checkbox" ${A} data-f="reste"${x.reste ? ' checked' : ''}> Afficher la part non atteinte (2ᵉ couleur)</label>` : ''}${pct && x.reste ? `<label>Couleur de la part non atteinte <input type="color" ${A} data-f="couleurReste" value="${x.couleurReste}"></label>` : ''}
       ${!pct ? `<label>Couleur des barres <input type="color" data-a="pp" data-i="${i}" data-j="0" data-f="couleur" value="${x.paliers[0].couleur}"></label>` : `<div class="rg-sous">Couleur de la barre selon le résultat</div>${x.paliers.map((q, j) => `<div class="rg-l2">${j === 0 ? `<span class="pal-lab">${x.paliers[1] ? 'Moins de ' + x.paliers[1].de + ' %' : 'Toutes les valeurs'}</span>` : `<span class="pal-lab">À partir de</span><input type="number" min="0" max="1000" data-a="pp" data-i="${i}" data-j="${j}" data-f="de" value="${q.de}" style="width:70px" aria-label="Seuil"> %`}<input type="color" data-a="pp" data-i="${i}" data-j="${j}" data-f="couleur" value="${q.couleur}" aria-label="Couleur">${j > 0 ? btn('pp-del', `data-i="${i}" data-j="${j}"`, ICO_SUPPR, 'Retirer ce palier') : ''}</div>`).join('')}${btn('pp-add', `data-i="${i}"`, '+ palier de couleur')}`}`)}
       ${sd('sd:pi' + i + ':txt', 'Texte et légende', `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
-      ${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="${esc(x.libOk)}" placeholder="ex. ciblés" style="max-width:140px"></label><label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="${esc(x.libReste)}" placeholder="ex. non ciblés" style="max-width:140px"></label>` : ''}
+      ${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="${esc(x.libOk)}" placeholder="ex. réalisés" style="max-width:140px"></label><label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="${esc(x.libReste)}" placeholder="ex. restants" style="max-width:140px"></label>` : ''}
       ${x.cv ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste ? [['deux', 'Les deux parts'], ['ok', 'Seulement la part principale'], ['reste', 'Seulement le reste'], ['rien', 'Aucune']] : [['ok', 'La valeur'], ['rien', 'Aucune']]).map(([v, t]) => `<option value="${v}"${(x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien')) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}` : ''}`)}`); };
       let k = 0; return P.pages.map((g, p) => rgd('pg', p, '', g.o, `<span class="rg-nom">${esc(g.nom)}</span><small class="res">${g.elts.length} élément${g.elts.length > 1 ? 's' : ''}</small><span class="rg-btns">${btn('pg-up', `data-i="${p}"`, '▲', 'Monter')}${btn('pg-down', `data-i="${p}"`, '▼', 'Descendre')}${btn('pg-del', `data-i="${p}"`, ICO_SUPPR, 'Supprimer la page')}</span>`,
-        `<div class="rg-l2"><input type="text" data-a="pg-nom" data-i="${p}" value="${esc(g.nom)}" placeholder="Nom de la page (texte du bouton)" aria-label="Nom de la page"></div>${g.elts.map(x => elt(x, k++)).join('')}<button type="button" class="rg-ajout" data-a="pi-add" data-i="${p}">+ Ajouter un élément</button>`)).join(''); })()}
+        `<div class="rg-l2"><input type="text" data-a="pg-nom" data-i="${p}" value="${esc(g.nom)}" placeholder="Nom de la page (affiché sur le bouton)" aria-label="Nom de la page"></div>${g.elts.map(x => elt(x, k++)).join('')}<button type="button" class="rg-ajout" data-a="pi-add" data-i="${p}">+ Ajouter un élément</button>`)).join(''); })()}
     <button type="button" class="rg-ajout" data-a="pg-add">+ Ajouter une page</button>`;
 }
 function blocEtiquette(k, titre) {
@@ -1882,7 +1882,7 @@ function blocIti() {
     <label>Nom du départ <input type="text" data-o="iti_lib_dep" value="${esc(opt('iti_lib_dep', ITI_DEP))}"></label>
     <label>Nom de l’arrivée <input type="text" data-o="iti_lib_arr" value="${esc(opt('iti_lib_arr', ITI_ARR))}"></label>
     <label>Texte d’aide dans les champs <input type="text" data-o="iti_ph" value="${esc(opt('iti_ph', ITI_PH))}"></label></section>
-    <section><h3>Boutons du volet</h3><p class="vide note">L’œil affiche ou masque un bouton. Le nom des boutons se modifie dans le champ.</p>
+    <section><h3>Boutons du volet</h3><p class="vide note">L’œil affiche ou masque un bouton. Modifiez son nom dans le champ.</p>
     ${rangeeIti('Ajout', 'iti_lib_tous', ITI_TOUS, 'iti_aff_tous')}
     ${lig('Optimiser par', `${oeil('iti_aff_opt')}<span>le trajet</span>`)}
     ${lig('', selectHtml('data-o="iti_col" aria-label="Colonne d’optimisation"', colsOpt(allCols), opt('iti_col', ''), 'Aucune colonne'))}
@@ -1893,7 +1893,7 @@ function blocIti() {
     <section><h3>Étapes</h3>
     <label><input type="checkbox" data-o="iti_niveau"${opt('iti_niveau', true) !== false ? ' checked' : ''}> Afficher le symbole de chaque point (comme dans la liste des points)</label>
     <div class="rg-sous">Informations sous chaque étape (exports)</div>
-    <p class="vide note">Colonnes écrites sous le nom de chaque point dans les exports, sur une ligne séparées par « · » (par exemple l’identifiant et l’adresse).</p>
+    <p class="vide note">Colonnes écrites sous le nom de chaque point dans les exports, sur une ligne séparées par « · ». Exemple : identifiant et adresse.</p>
     ${optCase('iti_risque', 'Afficher l’étiquette de la règle d’affichage')}${blocListe('i')}</section>
     <section><details><summary>Avancé : service de calcul d’itinéraire</summary><label>Adresse du service de calcul d’itinéraire <input type="text" data-o="iti_url" value="${esc(opt('iti_url', 'https://data.geopf.fr/navigation/itineraire'))}"></label>
     <label>Ressource <input type="text" data-o="iti_resource" value="${esc(opt('iti_resource', 'bdtopo-osrm'))}"></label></details></section>`;
@@ -1902,14 +1902,14 @@ const blocTri = () => {
   const L = triListe(), reste = [['@nom', libNom()], ...allCols.filter(c => c !== colNom()).map(c => [c, libel(c)])].filter(([c]) => !L.includes(c));
   const lignes = L.map((c, i) => { const X = `data-i="${i}"`; return `<li><div class="rg-simple"><span class="rg-nom">${esc(c === '@nom' ? libNom() : libel(c))}</span><span class="rg-btns">${btn('tri-up', X, '▲', 'Monter')}${btn('tri-down', X, '▼', 'Descendre')}${btn('tri-del', X, ICO_SUPPR, 'Retirer')}</span></div></li>`; }).join('');
   return `<section><h3>Tri de la liste des points</h3>
-    <p class="vide note">La liste est triée par nom. Cochez la case pour proposer un menu « Trier par » aux utilisateurs.</p>
+    <p class="vide note">La liste est triée par nom. Cochez la case pour proposer un menu « Trier par » aux personnes qui consultent la carte.</p>
     <label><input type="checkbox" data-a="tri-on"${cfg.triOn ? ' checked' : ''}> Proposer un menu « Trier par » dans la liste</label>
-    ${cfg.triOn ? `<p class="vide note">La première ligne est le tri au départ.</p><ul>${lignes || '<li class="vide">Aucune colonne : la liste reste triée par nom.</li>'}</ul>${menuAjout('tri', reste, 'tri-add', 'Ajouter une colonne')}${lig('Sens', sensBtn('sens-tri', '', cfg.triDir, ['Croissant (A → Z, 0 → 9)', 'Décroissant (Z → A, 9 → 0)']))}` : ''}
+    ${cfg.triOn ? `<p class="vide note">La première ligne donne le tri au départ.</p><ul>${lignes || '<li class="vide">Aucune colonne : la liste reste triée par nom.</li>'}</ul>${menuAjout('tri', reste, 'tri-add', 'Ajouter une colonne')}${lig('Sens', sensBtn('sens-tri', '', cfg.triDir, ['Croissant (A → Z, 0 → 9)', 'Décroissant (Z → A, 9 → 0)']))}` : ''}
   </section>`;
 };   // tri de départ de la liste des points
 function blocLiens() {   // texte (ou emoji) du lien sous chaque barre, et sa position
   const P = cfg.prog;
-  return `<p class="vide note">Sous chaque barre qui a une « colonne des points correspondant à la barre », ce lien affiche sur la carte seulement les points de la barre (les filtres sont désactivés pendant l’affichage). Vide : pas de lien.</p>
+  return `<p class="vide note">Ce lien, sous chaque barre, affiche sur la carte uniquement les points de cette barre. Il faut pour cela choisir la colonne des points. Les filtres sont désactivés pendant ce temps. Laissez vide pour ne pas afficher de lien.</p>
     <label>Texte du lien <input type="text" data-a="pg" data-f="lien" value="${esc(P.lien)}" placeholder="ex. ${esc(LIEN_DEF)} ou 🗺️" maxlength="120"></label>
     <label>Position ${selectHtml(`data-a="pg" data-f="lienPos"`, [['g', 'À gauche, sous la barre'], ['d', 'À droite, sous la barre']], P.lienPos)}</label>`;
 }
@@ -1926,10 +1926,10 @@ const champNb = (o, t, mn, mx, d, u) => `<label>${t} <input type="number" min="$
 function contenuOnglet() {
   if (onglet === 'points') return `<section><h3>Style par défaut des points</h3><div class="rg-l2"><label>Couleur <input type="color" data-a="defc" value="${cfg.defaut.couleur}"></label><label>Forme ${selForme('data-a="deff"', cfg.defaut.forme)}</label><label>Bordure <input type="color" data-a="defbc" value="${cfg.defaut.bordc}" aria-label="Couleur de la bordure"> <input type="number" min="0" max="8" data-a="defbe" value="${cfg.defaut.borde}" style="width:56px" aria-label="Épaisseur de la bordure"> px</label></div></section>
     <section><h3>Point sélectionné</h3><div class="rg-l2"><label>Halo autour du point ${selectHtml('data-o="sel_signal"', [['contour', 'Contour'], ['pulse', 'Halo animé'], ['both', 'Contour et halo animé']], opt('sel_signal', 'contour'))}</label><label>Couleur <input type="color" data-o="sel_couleur" value="${coul(opt('sel_couleur', '')) || '#000091'}" aria-label="Couleur du halo"></label></div></section>
-    <section><h3>Règles d’affichage des points</h3><p class="vide note">Chaque règle applique un style (couleur, forme, bordure, contenu, badge dans le coin, halo animé) aux points qui remplissent toutes ses conditions. Pour la couleur, la forme et le contenu, la première règle qui en définit une l’emporte.</p>
+    <section><h3>Règles d’affichage des points</h3><p class="vide note">Une règle donne un style aux points qui respectent toutes ses conditions : couleur, forme, bordure, contenu, badge ou halo animé. Si plusieurs règles donnent la même couleur, forme ou contenu, la première règle de la liste s’applique.</p>
     ${cfg.regles.map(carteRegle).join('')}<button type="button" class="rg-ajout" data-a="radd">＋ Ajouter une règle</button></section>` + blocPointsPlus();
   if (onglet === 'popup') { const reinit = t => `<div class="rg-pied-onglet"><button type="button" data-a="reset" data-t="${t}">${'Réinitialiser ' + (t === 'popup' ? 'le popup' : 'la fiche')}</button></div>`;
-    return noteStyleGrist + optCase('lisere', 'Liseré de la couleur du point à gauche de l’en-tête (popup et fiche)') + sd('sd:popup', 'Popup', optCase('pop_fiche', 'Afficher le bouton « Voir la fiche complète » dans le popup') + optCase('pop_iti', 'Afficher le bouton « ＋ Itinéraire » dans le popup') + blocEntete('popup') + `<section><h3>Colonnes du popup (clic sur un point)</h3>${blocListe('p')}</section>` + `<section><h3>Style du texte</h3><p class="vide note">S’applique à tous les champs du popup. « auto » = taille par défaut.</p>${blocStyleUnique('pn', 'Noms des colonnes')}${blocStyleUnique('pv', 'Valeurs')}</section>` + blocTailles([champNb('larg_popup', 'Largeur du popup', 220, 640, 300), champNb('haut_popup', 'Hauteur maximale du contenu', 120, 700, 260), champNb('larg_noms', 'Part de la largeur réservée aux noms des champs (popup et fiche)', 15, 70, 38, '%')]) + reinit('popup')) + sd('sd:fiche', 'Fiche', optCase('fiche_iti', 'Afficher le bouton « Ajouter à l’itinéraire » en bas de la fiche') + blocFicheSections() + `<section><h3>Style du texte des listes de colonnes</h3><p class="vide note">S’applique à toutes les sections de type « Liste de colonnes ». « auto » = taille par défaut.</p>${blocStyleUnique('fn', 'Noms des colonnes')}${blocStyleUnique('fv', 'Valeurs')}</section><section><h3>Ouverture</h3><label>Sections dépliées à l’ouverture ${sl('ouverture', ['Première section', 'Toutes', 'Aucune'])}</label></section>` + blocTailles([champNb('larg_fiche', 'Largeur de la fiche', 320, 760, 400), champNb('taille_fiche', 'Taille du texte', 10, 24, 14)]) + reinit('fiche')); }
+    return noteStyleGrist + optCase('lisere', 'Liseré de la couleur du point à gauche de l’en-tête (popup et fiche)') + sd('sd:popup', 'Popup', optCase('pop_fiche', 'Afficher le bouton « Voir la fiche complète » dans le popup') + optCase('pop_iti', 'Afficher le bouton « ＋ Itinéraire » dans le popup') + blocEntete('popup') + `<section><h3>Colonnes du popup (clic sur un point)</h3>${blocListe('p')}</section>` + `<section><h3>Style du texte</h3><p class="vide note">Ce réglage vaut pour tous les champs du popup. « auto » garde la taille par défaut.</p>${blocStyleUnique('pn', 'Noms des colonnes')}${blocStyleUnique('pv', 'Valeurs')}</section>` + blocTailles([champNb('larg_popup', 'Largeur du popup', 220, 640, 300), champNb('haut_popup', 'Hauteur maximale du contenu', 120, 700, 260), champNb('larg_noms', 'Part de la largeur réservée aux noms des champs (popup et fiche)', 15, 70, 38, '%')]) + reinit('popup')) + sd('sd:fiche', 'Fiche', optCase('fiche_iti', 'Afficher le bouton « Ajouter à l’itinéraire » en bas de la fiche') + blocFicheSections() + `<section><h3>Style du texte des listes de colonnes</h3><p class="vide note">Ce réglage vaut pour toutes les sections de type « Liste de colonnes ». « auto » garde la taille par défaut.</p>${blocStyleUnique('fn', 'Noms des colonnes')}${blocStyleUnique('fv', 'Valeurs')}</section><section><h3>Ouverture</h3><label>Sections dépliées à l’ouverture ${sl('ouverture', ['Première section', 'Toutes', 'Aucune'])}</label></section>` + blocTailles([champNb('larg_fiche', 'Largeur de la fiche', 320, 760, 400), champNb('taille_fiche', 'Taille du texte', 10, 24, 14)]) + reinit('fiche')); }
   if (onglet === 'iti') return blocIti();
   if (onglet === 'barre') return blocBarre();
   if (onglet === 'encarts') return blocEncarts();
@@ -1940,11 +1940,11 @@ function contenuOnglet() {
     <label><input type="checkbox" data-o="aide_on"${opt('aide_on', true) !== false ? ' checked' : ''}> Afficher une info-bulle quand on survole un bouton</label>
     <label>Délai avant affichage <input type="number" min="0" max="3000" data-o="aide_delai" value="${+opt('aide_delai', 400)}" style="width:72px"> ms · taille du texte <input type="number" min="10" max="20" data-o="aide_taille" value="${+opt('aide_taille', 12)}" style="width:56px"> px</label>
     <label>Fond de l’info-bulle <input type="color" data-o="aide_fond" value="${hex(opt('aide_fond', '')) || '#161616'}"> Texte <input type="color" data-o="aide_coul" value="${hex(opt('aide_coul', '')) || '#ffffff'}"></label>
-    <p class="vide note">Le texte de l’aide de chaque élément se saisit dans l’onglet de cet élément (Filtres, Itinéraire…), et dans l’onglet Barre de boutons pour les boutons de la barre.</p></section>
+    <p class="vide note">Rédigez l’aide au survol de chaque élément dans son propre onglet (Filtres, Itinéraire…). Pour les boutons de la barre, utilisez l’onglet Barre de boutons.</p></section>
     <section><h3>Apparence</h3>
     ${optStyleGrist()}
     <label>Police d’écriture ${sl('police', Object.keys(POLICES))}</label>
-    <p class="vide note">Police utilisée pour tous les textes du widget.</p></section>
+    <p class="vide note">Police de tous les textes du widget.</p></section>
     ${blocSauvegarde()}`;
 }
 const AIDES_ONGLET = {
