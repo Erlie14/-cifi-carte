@@ -115,7 +115,7 @@
   .pin.f-losange { border-radius:0; transform:rotate(45deg); } .pin.f-losange span { transform:rotate(-45deg); }
   .pin.f-triangle { border-radius:0; border:0; clip-path:polygon(50% 4%,98% 92%,2% 92%); padding-top:7px; box-shadow:none; }
   #filtres label { display:block; margin-top:6px; color:var(--muted); font-size:12px; }
-  #filtres select { display:block; width:210px; margin-top:2px; padding:5px; font:inherit; font-size:13px; border:1px solid var(--pb, var(--line)); border-radius:0; }
+  #filtres select { font-weight:400; display:block; width:210px; margin-top:2px; padding:5px; font:inherit; font-size:13px; border:1px solid var(--pb, var(--line)); border-radius:0; }
   .rg-corps label { display:block; margin:6px 0; font-size:12px; } .rg-corps label select, .rg-corps label input[type=number] { margin-left:6px; }
   .rg-corps .rg-sec { margin-bottom:6px; } .rg-corps .rg-sec input, .rg-corps .rg-sec select { width:auto; flex:1 1 0; min-width:0; } .rg-sec button { flex:none; }
   #filtres details { margin-top:6px; border:1px solid var(--pb, var(--line)); border-radius:0; }
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '226';
+const VERSION = '227';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -1072,6 +1072,10 @@ map.on('popupopen', e => {
 });
 
 /* ================= GRIST ================= */
+if (typeof grist === 'undefined') {   // ni le serveur Grist ni la copie de lib/ n'ont répondu : un message clair plutôt qu'une carte vide
+  document.body.insertAdjacentHTML('beforeend', '<p role="alert" style="position:fixed;left:10px;right:10px;bottom:10px;z-index:3000;margin:0;background:#fff;border:2px solid #ce0500;padding:10px;font:14px/1.4 sans-serif">Le lien avec Grist n’a pas pu se charger. Rechargez la page ; si le problème persiste, prévenez l’administrateur.</p>');
+  throw new Error('grist-plugin-api.js introuvable');
+}
 grist.ready({
   requiredAccess: 'full',   // nécessaire pour lister toutes les colonnes : à n'utiliser qu'avec un widget hébergé sur un serveur de confiance
   allowSelectBy: true,
