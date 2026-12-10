@@ -182,7 +182,7 @@
   .iti-btn2.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .iti-actions button, .iti-btn2 { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:0; background:#fff; cursor:pointer; color:var(--ink); }
   .iti-actions button.prim { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .iti-liste { list-style:none; margin:10px 0 0; padding:0; } .iti-liste li { display:grid; grid-template-columns:14px 26px 1fr auto; gap:6px; align-items:start; padding:7px 0; border-bottom:1px solid #eee; font-size:14px; }
+  .iti-liste { list-style:none; margin:10px 0 0; padding:0; } .iti-liste li { display:grid; grid-template-columns:18px 26px 1fr auto; gap:6px; align-items:start; padding:7px 0; border-bottom:1px solid #eee; font-size:14px; }
   .iti-liste .sw, .iti-val .sw { display:inline-flex; vertical-align:middle; margin-right:6px; }   /* pastille et nom sur la même ligne, aussi pour le départ et l'arrivée */
   .iti-poi { cursor:grab; color:var(--muted); font-size:14px; line-height:22px; user-select:none; } .iti-liste li.glisse { opacity:.4; } .iti-liste li.depot { box-shadow:0 -2px 0 var(--accent); }
   .iti-val .num { width:22px; height:22px; flex:none; border-radius:50%; background:#161616; color:#fff; font:700 12px/22px system-ui; text-align:center; }
@@ -312,7 +312,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '214';
+const VERSION = '215';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -1387,14 +1387,14 @@ function itiDessiner() {
     <div class="fp-corps${iti.valide ? ' iti-lecture' : ''}">${itiAvert()}
       <div class="iti-ligne iti-edit"><label><input type="radio" name="itimode" value="car"${iti.mode === 'car' ? ' checked' : ''}> 🚗 Voiture</label><label><input type="radio" name="itimode" value="pedestrian"${iti.mode === 'pedestrian' ? ' checked' : ''}> 🚶 À pied</label></div>
       ${champ('dep', opt('iti_lib_dep', ITI_DEP), iti.depart, iti.departLib, undefined, iti.departId)}
-      <div class="iti-bloc"><div class="iti-tit">Étapes</div>
-      ${iti.ids.length ? `<ol class="iti-liste">${iti.ids.map((id, k) => `<li draggable="${!iti.valide}" data-k="${k}" data-s="${(iti.depart ? 1 : 0) + k}"><span class="iti-poi iti-edit" aria-hidden="true" title="Glisser pour déplacer">⋮⋮</span><span class="num">${(iti.depart ? 1 : 0) + k + 1}</span><span>${pastilleIti(id)}${esc(nomDe(id))}${info(legDe(k))}</span><span class="iti-edit"><button type="button" data-i="up" data-k="${k}" aria-label="Monter">▲</button> <button type="button" data-i="down" data-k="${k}" aria-label="Descendre">▼</button> <button type="button" data-i="del" data-k="${k}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol>` : ''}
+      ${iti.ids.length ? `<div class="iti-bloc"><div class="iti-tit">Étapes</div><ol class="iti-liste">${iti.ids.map((id, k) => `<li draggable="${!iti.valide}" data-k="${k}" data-s="${(iti.depart ? 1 : 0) + k}"><span class="iti-poi iti-edit" aria-hidden="true" title="Glisser pour déplacer">⋮⋮</span><span class="num">${(iti.depart ? 1 : 0) + k + 1}</span><span>${pastilleIti(id)}${esc(nomDe(id))}${info(legDe(k))}</span><span class="iti-edit"><button type="button" data-i="up" data-k="${k}" aria-label="Monter">▲</button> <button type="button" data-i="down" data-k="${k}" aria-label="Descendre">▼</button> <button type="button" data-i="del" data-k="${k}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol></div>` : ''}
+      ${champ('arr', opt('iti_lib_arr', ITI_ARR), iti.arrivee, iti.arriveeLib, finLeg, iti.arriveeId)}
+      <div class="iti-bloc iti-edit">
       <button type="button" class="iti-plus iti-edit" data-i="plus">＋ Ajouter une étape</button>
       ${(A.ouvert && A.role === 'etape') || attendDepart === 'etape' ? `<div class="iti-champ iti-edit"><input type="search" data-iti-q="etape" value="${esc(A.role === 'etape' ? A.q : '')}" placeholder="${ph}" aria-label="Ajouter une étape"></div>
       <p class="vide iti-aide iti-edit" data-hint="etape" style="font-size:13px"${attendDepart === 'etape' ? '' : ' hidden'}>Cliquez sur des points de la carte, ou tapez un nom ou une adresse. <button type="button" data-i="fin-etape" class="iti-btn2">Terminer</button></p>${res('etape')}` : ''}
       ${opt('iti_aff_tous', true) === false ? '' : `<div class="iti-actions iti-edit"><button type="button" data-i="tous" class="iti-btn2">＋ ${esc(opt('iti_lib_tous', ITI_TOUS))}</button></div>`}
       <div class="iti-edit">${itiOptHtml()}</div></div>
-      ${champ('arr', opt('iti_lib_arr', ITI_ARR), iti.arrivee, iti.arriveeLib, finLeg, iti.arriveeId)}
       <div class="iti-actions iti-fin"><button type="button" data-i="vider" class="iti-btn2">Réinitialiser</button>${iti.valide ? '<button type="button" data-i="modifier" class="iti-btn2 gr">Modifier l’itinéraire</button>' : `<button type="button" data-i="valider" class="prim">${esc(opt('iti_lib_valider', 'Valider l’itinéraire'))}</button>`}</div>
       ${iti.msg ? `<p class="vide" style="font-size:13px">${esc(iti.msg)}</p>` : ''}
       ${iti.total ? `<div class="iti-total">Total : ${fmtDist(iti.total.d)} · ${fmtDuree(iti.total.t)}</div>` : ''}
