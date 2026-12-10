@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '228';
+const VERSION = '230';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -574,10 +574,10 @@ function nouveauCluster(mode, dist) {
   if (!classique) g.on('clusterclick', a => a.layer.spiderfy());
   return g;
 }
-let cluster = nouveauCluster(MODE_PROCHES, 100);
+let cluster = nouveauCluster(MODE_PROCHES, 20);
 map.addLayer(cluster);
 function majCluster() {
-  const mode = opt('regroupement', MODE_PROCHES), dist = +opt('distance_m', 100) || 100, sig = mode + '|' + dist;
+  const mode = opt('regroupement', MODE_PROCHES), dist = +opt('distance_m', 20) || 20, sig = mode + '|' + dist;
   if (sig === sigCluster) return; sigCluster = sig;
   map.removeLayer(cluster); cluster = nouveauCluster(mode, dist); map.addLayer(cluster);
 }
@@ -1321,12 +1321,15 @@ const adrEt = {};   // étapes qui sont une adresse ou un endroit de la carte : 
 let nAdrEt = 0;
 const ptDe = id => { if (typeof id === 'string') return adrEt[id] ? adrEt[id].pt : null; const m = marqueurs.get(id); return m ? m.getLatLng() : null; };
 const nomDe = id => { if (typeof id === 'string') return adrEt[id] ? adrEt[id].lib : '(supprimé)'; const m = marqueurs.get(id); return m ? (m._cifi.nom || 'Sans nom') : '(supprimé)'; };
-const itiAddAdr = (pt, lib) => { const k = 'a' + (++nAdrEt); adrEt[k] = { pt:L.latLng(pt.lat, pt.lng), lib }; iti.ids.push(k); };
+const ITI_MAX = 100;   // plafond d'étapes : au-delà, l'optimisation devient très lente (200 étapes : 3 s, 400 : 38 s) et le calcul envoie une demande par tronçon
+let itiTrop = false;   // une étape a été refusée : le message est affiché après la mise à jour du volet
+const itiPousse = id => { if (iti.ids.length >= ITI_MAX) { itiTrop = true; return; } iti.ids.push(id); };
+const itiAddAdr = (pt, lib) => { if (iti.ids.length >= ITI_MAX) { itiTrop = true; return; } const k = 'a' + (++nAdrEt); adrEt[k] = { pt:L.latLng(pt.lat, pt.lng), lib }; iti.ids.push(k); };
 const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
 const fmtDuree = s => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
 function itiChoisirPoint(id) {   // départ, arrivée ou étape choisi en cliquant sur un point de la carte
   const m = marqueurs.get(id), ro = attendDepart; if (ro !== 'etape') attendDepart = false; if (!m) return;
-  if (ro === 'etape') { if (!iti.ids.includes(id)) iti.ids.push(id); itiReset(); itiDessiner(); return; }   // les étapes se choisissent à la suite, jusqu'à « Terminer »
+  if (ro === 'etape') { if (!iti.ids.includes(id)) itiPousse(id); itiReset(); itiDessiner(); return; }   // les étapes se choisissent à la suite, jusqu'à « Terminer »
   const pt = m.getLatLng(), lib = m._cifi.nom || 'Sans nom';
   if (ro === 'arr') { iti.arrivee = pt; iti.arriveeLib = lib; iti.arriveeId = id; } else { iti.depart = pt; iti.departLib = lib; iti.departId = id; }   // l'identifiant sert à afficher le niveau de risque
   itiReset(); itiDessiner();
@@ -1335,8 +1338,8 @@ let itiPlanif = 0, itiJeton = 0;   // calcul automatique du trajet (attente de 0
 function itiPlanifier() { clearTimeout(itiPlanif); if (iti.valide) return; itiPlanif = setTimeout(() => { if (!iti.valide && iti.ids.length + (iti.depart ? 1 : 0) + (iti.arrivee ? 1 : 0) >= 2) itiCalculer(true).catch(() => {}); }, 800); }
 let itiOrdre = 'trajet', itiRecalc = false;   // classement choisi : 'trajet', 'col' ou null ; il se refait tout seul à chaque changement, jusqu'à ce qu'on déplace une étape à la main
 function purgerIti() { const n0 = iti.ids.length; iti.ids = iti.ids.filter(id => typeof id === 'string' || marqueurs.has(id)); if (iti.ids.length !== n0) { itiReset(); itiDessiner(); } }   // un point supprimé dans Grist sort aussi de l'itinéraire (les adresses saisies restent)
-function itiReset() { if (itiOrdre && !itiRecalc && iti.ids.length > 1 && iti.ids.length <= 40) { itiRecalc = true; try { itiOptimiserCalc(itiOrdre === 'col'); } finally { itiRecalc = false; } } iti.legs = []; iti.total = null; iti.msg = ''; itiJeton++; itiRoute.clearLayers(); itiPlanifier(); }
-function itiAjouter(ids) { iti.valide = false; ids.forEach(id => { if (!iti.ids.includes(id) && marqueurs.has(id)) iti.ids.push(id); }); itiReset(); ouvrirIti(); }
+function itiReset() { if (itiOrdre && !itiRecalc && iti.ids.length > 1 && iti.ids.length <= 40) { itiRecalc = true; try { itiOptimiserCalc(itiOrdre === 'col'); } finally { itiRecalc = false; } } iti.legs = []; iti.total = null; iti.msg = itiTrop ? `Limité à ${ITI_MAX} étapes : filtrez la carte pour choisir les points qui comptent.` : ''; itiTrop = false; itiJeton++; itiRoute.clearLayers(); itiPlanifier(); }
+function itiAjouter(ids) { iti.valide = false; ids.forEach(id => { if (!iti.ids.includes(id) && marqueurs.has(id)) itiPousse(id); }); itiReset(); ouvrirIti(); }
 function ouvrirIti() { fermerFiche(); fermerProg(true); itiRoute.addTo(map); itiPts.addTo(map); itiDessiner(); itiPanel.classList.add('ouvert'); itiPanel.setAttribute('aria-hidden', 'false'); voletAction = 'iti'; majFleches(); }
 function fermerIti() { if (voletAction === 'iti') { voletAction = null; majFleches(); } attendDepart = false; map.removeLayer(itiRoute); map.removeLayer(itiPts);   // le tracé quitte la carte ; l'itinéraire reste en mémoire pour la réouverture
   itiPanel.classList.remove('ouvert'); itiPanel.setAttribute('aria-hidden', 'true'); }
@@ -1490,7 +1493,7 @@ itiPanel.addEventListener('click', e => {
     case 'delarr': iti.arrivee = null; iti.arriveeLib = ''; iti.arriveeId = undefined; itiReset(); break;
     case 'adr-go': itiChercherAdresse(); return;
     case 'adr-ok': case 'pt-ok': { const r = (a === 'pt-ok' ? iti.adr.pts : iti.adr.res)[k], ro = iti.adr.role; if (r) {
-      if (ro === 'etape') { if (r.id !== undefined) { if (!iti.ids.includes(r.id)) iti.ids.push(r.id); } else itiAddAdr(L.latLng(r.lat, r.lng), 'Adresse : ' + r.lib); }
+      if (ro === 'etape') { if (r.id !== undefined) { if (!iti.ids.includes(r.id)) itiPousse(r.id); } else itiAddAdr(L.latLng(r.lat, r.lng), 'Adresse : ' + r.lib); }
       else { const pt = L.latLng(r.lat, r.lng), lib = r.id !== undefined ? r.lib : 'Adresse : ' + r.lib; if (ro === 'arr') { iti.arrivee = pt; iti.arriveeLib = lib; iti.arriveeId = r.id; } else { iti.depart = pt; iti.departLib = lib; iti.departId = r.id; } }
       iti.adr = ro === 'etape' ? { ...nouvAdr('etape'), ouvert:true } : nouvAdr(); itiReset(); } break; }
     case 'exp-syn': itiExporter(false); return;
@@ -1914,7 +1917,7 @@ function blocPointsPlus() {   // regroupement, taille des points, liste des poin
   return `<section><h3>Taille et regroupement</h3>
     <label>Taille des points <input type="number" min="16" max="48" data-o="taille" value="${+opt('taille', 30)}"> px</label>
     <label>Regroupement des points ${sl('regroupement', [MODE_PROCHES, MODE_AUCUN, MODE_CLASSIQUE])}</label>
-    <label>Distance de regroupement (points plus proches que cette distance) <input type="number" min="5" max="5000" step="5" data-o="distance_m" value="${+opt('distance_m', 100)}"> m</label></section>
+    <label>Distance de regroupement (points plus proches que cette distance) <input type="number" min="5" max="5000" step="5" data-o="distance_m" value="${+opt('distance_m', 20)}"> m</label></section>
     <section><h3>Liste des points</h3><label><input type="checkbox" data-a="lav"${cfg.listeAvecFiltres ? ' checked' : ''}> S’ouvre en même temps que les filtres</label>${blocElt('liste')}<div class="rg-sous">Symbole devant le nom</div>${blocEtiquette('liste')}</section>
     ${blocTri()}`;
 }
