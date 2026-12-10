@@ -233,7 +233,7 @@
   .enc-p #liste-btn { display:none; } .enc-p #liste { display:block !important; }
   .zp-vd, .zp-vg { display:block; top:0; bottom:0; left:0; right:0; max-width:none; max-height:none; z-index:1090; } body.cfg-large .zp-vd { right:var(--larg-cfg); }   /* zones aussi larges que l'écran : sinon la largeur en % du panneau serait nulle */
   .zone-enc.unif { display:grid; align-items:stretch; } .zone-enc.unif.h { grid-auto-flow:column; grid-auto-columns:1fr; } .zone-enc.unif.v { grid-auto-flow:row; justify-items:stretch; }   /* même taille pour tous les boutons : celle du plus grand, ou celle choisie */
-  .zone-enc.unif .enc-bouton > .enc-t { text-align:center; height:100%; box-sizing:border-box; }
+  .zone-enc.unif .enc-bouton > .enc-t { text-align:center; height:100%; box-sizing:border-box; } .zone-enc.unif-w .enc-bouton > .enc-t { white-space:normal; }   /* largeur choisie : le titre passe à la ligne au lieu de déborder */
   #cfg-secours { pointer-events:auto; position:fixed; right:10px; bottom:30px; z-index:2000; }   /* le bouton de secours reste visible, par-dessus les panneaux */ #cfg-secours:empty { display:none; }
   .enc-c { display:flex; flex-direction:column; } .enc-c > * { flex:none; } .enc-c > button.link, .enc-c #b-liste > button.link { align-self:flex-start; margin-top:0; }
   .enc-t { display:block; width:100%; margin:0 0 6px; padding:0; border:0; background:none; font:inherit; font-weight:700; text-align:left; color:inherit; } button.enc-t { cursor:pointer; }
@@ -312,7 +312,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '210';
+const VERSION = '212';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -630,14 +630,14 @@ haut.onAdd = () => {
   const fermerMenus = (hors) => document.querySelectorAll('#filtres details.flt-d.menu[open]').forEach(m => { if (!hors || !m.contains(hors)) m.open = false; });
   document.addEventListener('click', e => {   // un clic ailleurs referme les listes déroulantes et le panneau « sous le bouton »
     fermerMenus(e.target);
-    if (e.target.closest && e.target.closest('#fiche-panel, #iti-panel, #prog-panel')) return;   // un clic dans un volet (fermer la fiche, par exemple) ne referme pas le panneau ouvert
+    if (e.target.closest && e.target.closest('#fiche-panel, #iti-panel, #prog-panel, .leaflet-marker-icon, .leaflet-popup')) return;   // un clic dans un volet, sur un point ou dans un popup ne referme pas le panneau ouvert ; un clic ailleurs sur la carte le referme
     [...encOuverts].forEach(k => {   // un clic sur un élément que le panneau vient de redessiner n'est pas un clic ailleurs ; la liste ouverte avec les filtres fait partie du panneau des filtres
       const o = cfg.encarts.find(x => x.id === k), sec = o && !liePaire(o) && o.ouv === 'bas' && document.getElementById('enc-' + o.id),
         lie = sec && o.elts.includes('filtres') && blocListeAvecFiltres(o.id), pl = lie && document.getElementById('enc-p-' + lie.id);
       if (sec && e.target.isConnected && !sec.contains(e.target) && !(pl && pl.contains(e.target))) fermerEnc(k);
     });
   });   // un clic ailleurs ferme les listes déroulantes
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { fermerMenus(null); ouvrirEnc(null); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { fermerMenus(null); if (ficheId === null) ouvrirEnc(null); } });   // Échap ferme d'abord la fiche ; le panneau ouvert reste jusqu'à l'Échap suivant
   d.querySelector('#filtres').addEventListener('input', e => {   // recherche dans une liste déroulante : on masque les valeurs qui ne correspondent pas
     if (e.target.classList.contains('flt-rech')) { const q = sansAccent(e.target.value.trim()); e.target.parentNode.querySelectorAll('label').forEach(l => { l.hidden = !sansAccent(l.textContent).includes(q); }); return; }
     if (e.target.dataset.t === 'curseur') e.target.dispatchEvent(new Event('change', { bubbles:true })); });
@@ -750,7 +750,7 @@ function dessinerEncarts() {   // range les éléments dans leurs encarts (recon
   Object.values(ELEM_ID).forEach(id => { const e = document.getElementById(id); if (e) reserve.appendChild(e); });
   Object.values(zonesEnc).forEach(z => { z.innerHTML = ''; });
   const dp = cfg.disposition, zone = zoneEnc(dp.pos); const grille = dp.unif && dp.sens === 'h';   // côte à côte : « même taille » en grille ; les uns sous les autres : largeur et hauteur des boutons
-  zone.className = 'zone-enc zp-' + dp.pos + ' ' + dp.sens + (grille ? ' unif' : '');
+  zone.className = 'zone-enc zp-' + dp.pos + ' ' + dp.sens + (grille ? ' unif' + (dp.uw ? ' unif-w' : '') : '');
   zone.style.cssText = dp.sens === 'v' ? [dp.uw && `width:${dp.uw}px`, dp.uh && `--uh:${dp.uh}px`].filter(Boolean).join(';') : dp.unif ? [dp.uw && (dp.sens === 'h' ? `grid-auto-columns:${dp.uw}px` : `grid-template-columns:${dp.uw}px`), dp.uh && `grid-auto-rows:${dp.uh}px`].filter(Boolean).join(';') : '';   // tous les blocs se suivent dans une même zone
   cfg.encarts.forEach(en => {
     // Un bloc avec titre « pliable » est un bouton ; ses éléments s'ouvrent dans un panneau à part (sous le bouton, ou sur le bord de l'écran). Sinon c'est un bloc toujours visible.
