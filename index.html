@@ -19,7 +19,7 @@
 <script>window.grist || document.write('<script src="./lib/grist-plugin-api.js"><\/script>');   // si le serveur Grist ne répond pas, on lit la copie locale (lib/)</script>
 
 <style>
-  :root { --ink:#161616; --muted:#666; --paper:#fff; --line:#ddd; --accent:#000091; }
+  :root { --ink:#161616; --muted:#666; --paper:#fff; --line:#ddd; --accent:#000091; --pb:#3a3a3a; }
   html, body { height:100%; margin:0; font-family:var(--police, Marianne, Arial, sans-serif); color:var(--ink); }
   body { overflow:hidden; }   /* les volets cachés à droite (fiche, itinéraire, progression) ne doivent pas élargir la page */
   #map { height:100%; width:100%; } .leaflet-container { background:#eceae4; }   /* teinte neutre : les tuiles pas encore chargées se voient moins */
@@ -34,6 +34,7 @@
 
   /* Panneaux */
   .panel { background:var(--paper); border:1px solid var(--line); border-radius:0; box-shadow:0 2px 8px #0002; padding:10px; font-size:13px; }
+  .panel, #filtres .liste { scrollbar-color:var(--pb) #eee; }   /* barres de défilement dans la couleur des cadres */
   .panel input[type=search] { width:100%; box-sizing:border-box; padding:7px 9px; font:inherit; border:1px solid var(--pb, var(--line)); border-radius:0; }
   .panel .count { margin-top:6px; color:var(--ink); line-height:1.4; }
   #flt-raz:not([hidden]) { display:block; margin-top:8px !important; }
@@ -288,8 +289,8 @@
   .prog-leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--muted); margin:4px 0 8px; } .prog-leg i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
   .prog-focus { background:#fff3bf; border-radius:0; padding:6px 10px; font-size:13px; margin:6px 0; } .prog-focus button { margin-left:8px; font:inherit; font-size:12px; cursor:pointer; }
   .pal-lab { min-width:104px; font-size:13px; }
-  .flt-btn { display:inline-block; margin-top:8px; padding:6px 12px; border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--ink); font:inherit; font-size:13px; cursor:pointer; }
-  .flt-btn:hover { background:#f6f6f6; } .flt-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; outline:2px solid var(--accent); outline-offset:1px; }
+  .flt-btn { display:inline-block; margin-top:8px; padding:6px 12px; border:1px solid var(--pb); border-radius:0; background:#eee; color:var(--ink); font:inherit; font-size:13px; cursor:pointer; }
+  .flt-btn:hover { background:#e3e3e3; } .flt-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; outline:2px solid var(--accent); outline-offset:1px; }
   details.regle.el > summary::before { content:none; } .gear { color:var(--muted); font-size:16px; flex:none; line-height:1; } details.regle.el[open] .gear { color:var(--accent); }
   details.regle.el > summary .gear { margin-left:auto; } details.regle.el > summary .rg-nom { flex:0 1 auto; }
   .lie-bilan { font-size:12px; color:var(--muted); background:#f6f6f6; border-radius:0; padding:8px 10px; margin-top:10px; line-height:1.55; overflow-wrap:anywhere; } .lie-bilan.ok { color:#18753c; } .lie-bilan.ko { color:#b34000; } .sec-desc { margin:0; padding:6px 12px 2px; font-size:12.5px; color:var(--muted); }
@@ -309,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '225';
+const VERSION = '226';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -345,7 +346,7 @@ function formater(k, v) {
   if (typeof v === 'object') return null;
   return String(v);
 }
-const bordChamp = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return '#767676'; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#767676' : '#' + m[1]; };   // cadre des champs : la couleur de la bordure du panneau, ou un gris plus foncé si elle est trop claire pour rester visible
+const bordChamp = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return '#3a3a3a'; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#3a3a3a' : '#' + m[1]; };   // cadre des champs : la couleur de la bordure du panneau, ou un gris plus foncé si elle est trop claire pour rester visible
 function sombre(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; }
 const afficherMsg = h => { const m = document.getElementById('msg'); m.innerHTML = h; m.style.display = h ? 'flex' : 'none'; };
 
@@ -400,7 +401,7 @@ const nEtq = e => { e = e || {}; return { forme:['point', 'rond', 'goutte', 'car
   contenu:['point', 'rien', 'texte', 'colonne'].includes(e.contenu) ? e.contenu : 'point', texte:String(e.texte || ''), col:String(e.col || ''), taille:Math.max(12, Math.min(44, +e.taille || 22)) }; };
 const ETQ_LEG = nEtq({ taille:19 });   // symbole de la légende : toujours identique au point
 const egalTxt = (a, b) => sansAccent(a ?? '').trim() === sansAccent(b ?? '').trim();
-const STYLES_TXT = { filtre:['Noms des filtres', '#filtres details.flt-d > summary, #filtres label.flt, #filtres .flt-btn'], valeurs:['Valeurs dans les filtres', '#filtres .liste label'], 
+const STYLES_TXT = { filtre:['Noms des filtres', '#filtres details.flt-d > summary, #filtres label.flt'], valeurs:['Valeurs dans les filtres', '#filtres .liste label'], 
   liste:['Noms dans la liste des points', '#liste button'] };
 const ELT_STYLES = { liste:['liste'] };
 const nStyT = l => ({ nf:['n', 'g', 'i', 'gi'].includes(l.nf) ? l.nf : '', vf:['n', 'g', 'i', 'gi'].includes(l.vf) ? l.vf : '' });   // style du champ (en-tête) et de la valeur d'un tableau
@@ -693,7 +694,7 @@ function appliquerStyles() {   // couleur, fond (en pastille), taille, gras, ita
   el.textContent = Object.entries(STYLES_TXT).map(([k, [, sel]]) => {
     const x = cfg.styles[k], d = [];
     if (x.coul) d.push(`color:${x.coul}`);
-    if (x.fond) { d.push(`background:${x.fond}`, 'padding:2px 8px', 'border-radius:4px');  }
+    if (x.fond) { d.push(`background:${x.fond}`, 'padding:2px 8px', 'border-radius:0');  }
     if (x.taille) d.push(`font-size:${x.taille}px`); if (x.gras) d.push('font-weight:700'); if (x.ital) d.push('font-style:italic');
     return d.length ? `${sel} { ${d.map(v => v + ' !important').join('; ')} }` : '';
   }).join('\n');
@@ -738,6 +739,7 @@ const iconeEnc = en => /^[\p{L}\p{N}(\[{]/u.test(en.titre) ? '▸ ' : '';   // l
 function dessinerEncarts() {   // range les éléments dans leurs encarts (reconstruit seulement si la configuration des blocs a changé)
   const reserve = document.getElementById('reserve'), sig = JSON.stringify([cfg.encarts, cfg.disposition]);
   if (!reserve || sig === sigEnc) return; sigEnc = sig; encartsVus = []; hotesEnc = {};
+  { const rt = document.documentElement; if (rt && rt.style && rt.style.setProperty) rt.style.setProperty('--pb', bordChamp(cfg.disposition.bordc)); }   // couleur des cadres et des barres de défilement : posée une seule fois, elle atteint tous les panneaux
   Object.values(ELEM_ID).forEach(id => { const e = document.getElementById(id); if (e) reserve.appendChild(e); });
   Object.values(zonesEnc).forEach(z => { z.innerHTML = ''; });
   const dp = cfg.disposition, zone = zoneEnc(dp.pos); const grille = dp.unif && dp.sens === 'h';   // côte à côte : « même taille » en grille ; les uns sous les autres : largeur et hauteur des boutons
@@ -747,7 +749,7 @@ function dessinerEncarts() {   // range les éléments dans leurs encarts (recon
     // Un bloc avec titre « pliable » est un bouton ; ses éléments s'ouvrent dans un panneau à part (sous le bouton, ou sur le bord de l'écran). Sinon c'est un bloc toujours visible.
     const sec = document.createElement('section'), corps = document.createElement('div'), bc = cfg.disposition.bordc || 'var(--line)', bouton = en.pliable && en.titre;
     sec.className = 'panel encart' + (bouton ? ' enc-bouton' : ''); sec.id = 'enc-' + en.id; corps.className = 'enc-c';
-    const st = [`--pb:${bordChamp(cfg.disposition.bordc)}`, `background:${en.fond ? en.fondc || 'var(--paper)' : 'transparent'}`, `box-shadow:${en.ombre ? '0 2px 8px #0002' : 'none'}`];
+    const st = [`background:${en.fond ? en.fondc || 'var(--paper)' : 'transparent'}`, `box-shadow:${en.ombre ? '0 2px 8px #0002' : 'none'}`];
     const B = cfg.disposition; [['bh', 'top'], ['bd', 'right'], ['bb', 'bottom'], ['bg', 'left']].forEach(([k, c]) => st.push(`border-${c}:${B[k] && B.borde ? B.borde + 'px solid ' + bc : '0'}`));
     if (!bouton) st.push(en.larg ? `width:${en.larg}px` : '', en.haut ? `height:${en.haut}px;overflow:auto` : '');
     sec.style.cssText = st.filter(Boolean).join(';');
@@ -832,8 +834,8 @@ function majListe() {
   const tous = [...marqueurs.values()].filter(m => cluster.hasLayer(m)).sort((a, b) => comparerListe(a._cifi, b._cifi)), l = tous.slice(0, 5000);
   document.getElementById('liste').innerHTML = barreTri() + (l.length ? l.map(m => `<button type="button" data-id="${Number(m._cifi.id)}">${devant(m._cifi)}${esc(m._cifi.nom || 'Sans nom')}</button>`).join('') + (tous.length > l.length ? `<p class="vide" style="margin:8px">Seuls les ${l.length} premiers points sur ${tous.length} sont listés : affinez avec les filtres ou la recherche.</p>` : '') : '<p class="vide" style="margin:8px">Aucun point.</p>');
 }
-const fs = (f, on) => {   // seul le filtre « case oui/non en bouton » a son propre style (prioritaire sur la présentation générale) ; le fond et la couleur ne s'appliquent qu'à l'état non coché, pour que l'état coché reste bien visible
-  const b = f.type === 'oui' && f.bouton, a = b ? (!on && coul(f.coul) ? `color:${coul(f.coul)} !important;` : '') + (!on && coul(f.fond) ? `background:${coul(f.fond)} !important;` : '') + (f.gras ? 'font-weight:700 !important;' : '') + (f.ital ? 'font-style:italic !important;' : '') : '';
+const fs = f => {   // seule la case « oui/non » (pas le bouton, au style fixe) a son propre style, prioritaire sur la présentation générale
+  const c = f.type === 'oui' && !f.bouton, a = c ? (coul(f.coul) ? `color:${coul(f.coul)} !important;` : '') + (coul(f.fond) ? `background:${coul(f.fond)} !important;padding:2px 8px;border-radius:0;width:fit-content;` : '') + (f.gras ? 'font-weight:700 !important;' : '') + (f.ital ? 'font-style:italic !important;' : '') : '';
   return (a ? ` style="${a}"` : '') + (f.aide ? ` data-aide="${esc(f.aide)}"` : ''); };
 // Titre d'un filtre à choix multiples : « Nom (2) », ou « Nom : valeur, valeur » (jusqu'à 4) / « Nom : 5 sélectionnés » en liste déroulante.
 function titreMulti(f, choix) {
@@ -843,7 +845,7 @@ function titreMulti(f, choix) {
 }
 function filtreHtml(f) {
   const c = f.c, nom = f.nom || libel(c), sl = new Set(filtreSel[c] || []);
-  if (f.type === 'oui' && f.bouton) { const on = sl.size > 0; return `<button type="button" class="flt-btn${on ? ' on' : ''}" data-c="${esc(c)}" data-nom="${esc(nom)}" aria-pressed="${on}"${fs(f, on)}>${on ? '✓ ' : ''}${esc(nom)}</button>`; }
+  if (f.type === 'oui' && f.bouton) { const on = sl.size > 0; return `<button type="button" class="flt-btn${on ? ' on' : ''}" data-c="${esc(c)}" data-nom="${esc(nom)}" aria-pressed="${on}"${fs(f)}>${on ? '✓ ' : ''}${esc(nom)}</button>`; }
   if (f.type === 'oui') return `<label class="flt"${fs(f)}><input type="checkbox" data-c="${esc(c)}" data-t="oui"${sl.size ? ' checked' : ''}> ${esc(nom)}</label>`;
   if (f.type === 'curseur') { const pos = sl.has('__oui__') ? 1 : sl.has('__non__') ? 2 : 0; return `<label class="flt"${fs(f)}>${esc(nom)}<span class="cur"><input type="range" min="0" max="2" step="1" value="${pos}" data-c="${esc(c)}" data-t="curseur" aria-label="${esc(nom)} : tous, oui ou non"><span class="cur-l">${['Tous', 'Oui', 'Non'].map((t, i) => `<span${i === pos ? ' class="on"' : ''}>${t}</span>`).join('')}</span></span></label>`; }
   const vals = valsDe(c);
@@ -1797,7 +1799,7 @@ function blocFiltres() {
       ${f.type === 'oui' ? `<div class="rg-l2"><label>Apparence ${selectHtml(`${A} data-f="bouton"`, [['', 'Case à cocher'], ['1', 'Bouton cliquable']], f.bouton ? '1' : '')}</label><label><input type="checkbox" ${A} data-f="def"${f.def ? ' checked' : ''}> Coché au départ</label></div>${f.bouton ? `<div class="rg-l2"><input type="text" ${A} data-f="aide" value="${esc(f.aide)}" placeholder="Aide au survol, facultatif" aria-label="Aide au survol"></div>` : ''}` : ''}
       ${f.type === 'multi' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="menu"${f.menu ? ' checked' : ''}> Afficher en liste déroulante</label><label><input type="checkbox" ${A} data-f="bt"${f.bt ? ' checked' : ''}> Afficher les boutons Tous / Aucun</label></div>` : ''}
       ${f.type === 'unique' ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="tous"${f.tous ? ' checked' : ''}> Proposer une entrée « Tous »</label>${f.tous ? `<input type="text" ${A} data-f="tousTxt" value="${esc(f.tousTxt)}" placeholder="Tous" style="max-width:120px" aria-label="Texte de l’entrée Tous">` : '<span class="vide" style="font-size:12px">La première valeur est alors sélectionnée.</span>'}</div>` : ''}
-      ${f.type === 'oui' && f.bouton ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="fond-on"${f.fond ? ' checked' : ''}> Fond du bouton</label><input type="color" ${A} data-f="fond" value="${f.fond || '#fff3bf'}"${f.fond ? '' : ' disabled'} aria-label="Couleur du fond du bouton"><label><input type="checkbox" ${A} data-f="coul-on"${f.coul ? ' checked' : ''}> Couleur du texte</label><input type="color" ${A} data-f="coul" value="${f.coul || '#161616'}"${f.coul ? '' : ' disabled'} aria-label="Couleur du texte du bouton"><label>Style ${selFonte(`${A} data-f="fonte"`, f.gras, f.ital)}</label></div>` : ''}`); }).join('')}
+      ${f.type === 'oui' && !f.bouton ? `<div class="rg-l2"><label><input type="checkbox" ${A} data-f="fond-on"${f.fond ? ' checked' : ''}> Fond</label><input type="color" ${A} data-f="fond" value="${f.fond || '#fff3bf'}"${f.fond ? '' : ' disabled'} aria-label="Couleur du fond"><label><input type="checkbox" ${A} data-f="coul-on"${f.coul ? ' checked' : ''}> Couleur du texte</label><input type="color" ${A} data-f="coul" value="${f.coul || '#161616'}"${f.coul ? '' : ' disabled'} aria-label="Couleur du texte"><label>Style ${selFonte(`${A} data-f="fonte"`, f.gras, f.ital)}</label></div>` : ''}`); }).join('')}
     <button type="button" class="rg-ajout" data-a="pk-open" data-g="f">+ Ajouter des filtres…</button></section>
     <section><h3>Présentation des filtres</h3>
     <label>Hauteur maximale des listes dépliées <input type="number" min="0" max="1500" data-o="liste_max" data-zero="1" value="${+opt('liste_max', 0) || ''}" placeholder="aucune limite" style="width:120px"> px</label>
