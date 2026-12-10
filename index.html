@@ -19,7 +19,7 @@
 <script>window.grist || document.write('<script src="./lib/grist-plugin-api.js"><\/script>');   // si le serveur Grist ne répond pas, on lit la copie locale (lib/)</script>
 
 <style>
-  :root { --ink:#161616; --muted:#666; --paper:#fff; --line:#ddd; --accent:#000091; --pb:#3a3a3a; }
+  :root { --ink:#161616; --muted:#666; --paper:#fff; --line:#ddd; --accent:#000091; }
   html, body { height:100%; margin:0; font-family:var(--police, Marianne, Arial, sans-serif); color:var(--ink); }
   body { overflow:hidden; }   /* les volets cachés à droite (fiche, itinéraire, progression) ne doivent pas élargir la page */
   #map { height:100%; width:100%; } .leaflet-container { background:#eceae4; }   /* teinte neutre : les tuiles pas encore chargées se voient moins */
@@ -34,8 +34,8 @@
 
   /* Panneaux */
   .panel { background:var(--paper); border:1px solid var(--line); border-radius:0; box-shadow:0 2px 8px #0002; padding:10px; font-size:13px; }
-  .panel, #filtres .liste { scrollbar-color:var(--pb) #eee; }   /* barres de défilement dans la couleur des cadres */
-  .panel input[type=search] { width:100%; box-sizing:border-box; padding:7px 9px; font:inherit; border:1px solid var(--pb, var(--line)); border-radius:0; }
+  .panel, #filtres .liste { scrollbar-color:#3a3a3a #eee; }   /* barres de défilement dans la couleur des cadres */
+  .panel input[type=search] { width:100%; box-sizing:border-box; padding:7px 9px; font:inherit; border:1px solid #3a3a3a; border-radius:0; }
   .panel .count { margin-top:6px; color:var(--ink); line-height:1.4; }
   #flt-raz:not([hidden]) { display:block; margin-top:8px !important; }
   .panel button.link { margin-top:4px; padding:0; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; }
@@ -115,23 +115,23 @@
   .pin.f-losange { border-radius:0; transform:rotate(45deg); } .pin.f-losange span { transform:rotate(-45deg); }
   .pin.f-triangle { border-radius:0; border:0; clip-path:polygon(50% 4%,98% 92%,2% 92%); padding-top:7px; box-shadow:none; }
   #filtres label { display:block; margin-top:6px; color:var(--muted); font-size:12px; }
-  #filtres select { font-weight:400; display:block; width:210px; margin-top:2px; padding:5px; font:inherit; font-size:13px; border:1px solid var(--pb, var(--line)); border-radius:0; }
+  #filtres select { font-weight:400; display:block; width:210px; margin-top:2px; padding:5px; font:inherit; font-size:13px; border:1px solid #3a3a3a; border-radius:0; }
   .rg-corps label { display:block; margin:6px 0; font-size:12px; } .rg-corps label select, .rg-corps label input[type=number] { margin-left:6px; }
   .rg-corps .rg-sec { margin-bottom:6px; } .rg-corps .rg-sec input, .rg-corps .rg-sec select { width:auto; flex:1 1 0; min-width:0; } .rg-sec button { flex:none; }
-  #filtres details { margin-top:6px; border:1px solid var(--pb, var(--line)); border-radius:0; }
+  #filtres details { margin-top:6px; border:1px solid #3a3a3a; border-radius:0; }
   #filtres summary { padding:5px 8px; cursor:pointer; font-size:13px; }
   #filtres details label { display:block; margin:0; padding:2px 10px; color:var(--ink); font-size:13px; }
   #filtres .liste { max-height:160px; overflow:auto; padding-bottom:4px; }
   /* filtre à choix multiples présenté comme une liste déroulante */
-  #filtres details.flt-d.menu { position:relative; }
-  #filtres details.flt-d.menu > summary { border:1px solid var(--pb, var(--line)); background:#fff; padding:5px 8px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:6px; }
+  #filtres details.flt-d.menu { position:relative; border:0; }   /* le cadre est celui du titre : sans cela, il serait doublé (trait épais) */
+  #filtres details.flt-d.menu > summary { border:1px solid #3a3a3a; background:#fff; padding:5px 8px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:6px; }
   #filtres details.flt-d.menu > summary::after { content:'▾'; }
   #filtres details.flt-d.menu > summary::-webkit-details-marker { display:none; }
   #filtres label[hidden] { display:none; }
   #filtres .flt-eff { border:0; background:none; color:var(--bleu, #000091); text-decoration:underline; cursor:pointer; padding:4px 6px 6px 0; margin-right:18px; font:inherit; }
   .enc-p #filtres details.flt-d.menu > .liste { position:static; box-shadow:none; }   /* dans un panneau, la liste ouverte pousse le contenu : on peut descendre jusqu'au dernier élément */
-  #filtres .flt-rech { width:100%; box-sizing:border-box; margin:2px 0 4px; padding:5px 8px; border:1px solid var(--pb, var(--line)); }
-  #filtres details.flt-d.menu > .liste { position:absolute; left:0; right:0; z-index:5; max-height:220px; background:#fff; border:1px solid var(--pb, var(--line)); box-shadow:0 2px 8px #0002; padding:4px 8px; }
+  #filtres .flt-rech { width:100%; box-sizing:border-box; margin:2px 0 4px; padding:5px 8px; border:1px solid #3a3a3a; }
+  #filtres details.flt-d.menu > .liste { position:absolute; left:0; right:0; z-index:5; max-height:220px; background:#fff; border:1px solid #3a3a3a; box-shadow:0 2px 8px #0002; padding:4px 8px; }
   .rg-corps label input[type=text] { width:100%; margin:4px 0 0; box-sizing:border-box; }
   .leaflet-top.leaflet-left .panel { width:250px; box-sizing:border-box; max-height:calc(100vh - 24px); overflow:auto; }
   .panel hr { border:0; border-top:1px solid var(--line); margin:8px 0; }
@@ -222,7 +222,7 @@
   .zone-enc .enc-t { background:none; border:0; box-shadow:none; }
   .enc-bouton > .enc-t { margin:0; width:auto; padding:7px 12px; cursor:pointer; white-space:nowrap; }
   .enc-p { box-sizing:border-box; padding:10px; overflow:auto; max-width:100%; pointer-events:auto; }
-  .enc-p.ouv-bas { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:5; max-width:calc(100vw - 20px); max-height:70vh; border:2px solid #9a9a9a; padding-bottom:10px; box-shadow:0 4px 14px #0003; }
+  .enc-p.ouv-bas { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:5; max-width:calc(100vw - 20px); max-height:70vh; border:2px solid var(--bp, #9a9a9a); padding-bottom:10px; box-shadow:0 4px 14px #0003; }
   .enc-p.ouv-bas.vers-haut { top:auto; bottom:calc(100% + 6px); } .enc-p.ouv-bas.ar { left:auto; right:0; }
   .enc-p.ouv-bas.cote { top:0; left:calc(100% + 6px); } .enc-p.ouv-bas.cote.vers-haut { top:auto; bottom:0; } .enc-p.ouv-bas.cote.ar { left:auto; right:calc(100% + 6px); }     .zone-enc.v > .enc-bouton { align-self:stretch; height:var(--uh, auto); } .zone-enc.v > .enc-bouton > .enc-t { width:100%; height:100%; box-sizing:border-box; text-align:left; }   /* les uns sous les autres, les boutons ont la même largeur : le contenu ouvert à côté ne recouvre aucun bouton */
   /* panneaux les uns sous les autres : le contenu s'ouvre à côté du bouton, vers l'intérieur de la carte */
@@ -289,7 +289,7 @@
   .prog-leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--muted); margin:4px 0 8px; } .prog-leg i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
   .prog-focus { background:#fff3bf; border-radius:0; padding:6px 10px; font-size:13px; margin:6px 0; } .prog-focus button { margin-left:8px; font:inherit; font-size:12px; cursor:pointer; }
   .pal-lab { min-width:104px; font-size:13px; }
-  .flt-btn { display:inline-block; margin-top:8px; padding:6px 12px; border:1px solid var(--pb); border-radius:0; background:#eee; color:var(--ink); font:inherit; font-size:13px; cursor:pointer; }
+  .flt-btn { display:inline-block; margin-top:8px; padding:6px 12px; border:1px solid #3a3a3a; border-radius:0; background:#eee; color:var(--ink); font:inherit; font-size:13px; cursor:pointer; }
   .flt-btn:hover { background:#e3e3e3; } .flt-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; outline:2px solid var(--accent); outline-offset:1px; }
   details.regle.el > summary::before { content:none; } .gear { color:var(--muted); font-size:16px; flex:none; line-height:1; } details.regle.el[open] .gear { color:var(--accent); }
   details.regle.el > summary .gear { margin-left:auto; } details.regle.el > summary .rg-nom { flex:0 1 auto; }
@@ -310,7 +310,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '227';
+const VERSION = '228';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -346,7 +346,6 @@ function formater(k, v) {
   if (typeof v === 'object') return null;
   return String(v);
 }
-const bordChamp = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return '#3a3a3a'; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150 ? '#3a3a3a' : '#' + m[1]; };   // cadre des champs : la couleur de la bordure du panneau, ou un gris plus foncé si elle est trop claire pour rester visible
 function sombre(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; }
 const afficherMsg = h => { const m = document.getElementById('msg'); m.innerHTML = h; m.style.display = h ? 'flex' : 'none'; };
 
@@ -739,7 +738,7 @@ const iconeEnc = en => /^[\p{L}\p{N}(\[{]/u.test(en.titre) ? '▸ ' : '';   // l
 function dessinerEncarts() {   // range les éléments dans leurs encarts (reconstruit seulement si la configuration des blocs a changé)
   const reserve = document.getElementById('reserve'), sig = JSON.stringify([cfg.encarts, cfg.disposition]);
   if (!reserve || sig === sigEnc) return; sigEnc = sig; encartsVus = []; hotesEnc = {};
-  { const rt = document.documentElement; if (rt && rt.style && rt.style.setProperty) rt.style.setProperty('--pb', bordChamp(cfg.disposition.bordc)); }   // couleur des cadres et des barres de défilement : posée une seule fois, elle atteint tous les panneaux
+  { const rt = document.documentElement; if (rt && rt.style && rt.style.setProperty) rt.style.setProperty('--bp', cfg.disposition.bordc || '#9a9a9a'); }   // couleur de la bordure des panneaux : posée une seule fois, elle atteint le cadre des panneaux ouverts
   Object.values(ELEM_ID).forEach(id => { const e = document.getElementById(id); if (e) reserve.appendChild(e); });
   Object.values(zonesEnc).forEach(z => { z.innerHTML = ''; });
   const dp = cfg.disposition, zone = zoneEnc(dp.pos); const grille = dp.unif && dp.sens === 'h';   // côte à côte : « même taille » en grille ; les uns sous les autres : largeur et hauteur des boutons
