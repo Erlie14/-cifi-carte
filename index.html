@@ -312,7 +312,7 @@
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
 <script>
-const VERSION = '212';
+const VERSION = '213';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond','goutte','carre','losange','triangle'], FORMES_LIB = { rond:'Rond', goutte:'Goutte', carre:'Carré', losange:'Losange', triangle:'Triangle' }, SYMBOLES = { rond:'●', carre:'■', losange:'◆', triangle:'▲' };
 const pastille = (f, c, t, bc, be, tail) => `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round((be ?? 3) * tail / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
@@ -628,15 +628,9 @@ haut.onAdd = () => {
   });
   d.querySelector('#filtres').addEventListener('toggle', e => { const t = e.target; if (!t.matches) return; if (t.dataset && t.dataset.c) etatFiltres.set(t.dataset.c, t.open); }, true);
   const fermerMenus = (hors) => document.querySelectorAll('#filtres details.flt-d.menu[open]').forEach(m => { if (!hors || !m.contains(hors)) m.open = false; });
-  document.addEventListener('click', e => {   // un clic ailleurs referme les listes déroulantes et le panneau « sous le bouton »
+  document.addEventListener('click', e => {   // un clic ailleurs referme les listes déroulantes ; un panneau ouvert ne se referme que par son bouton ou la touche Échap
     fermerMenus(e.target);
-    if (e.target.closest && e.target.closest('#fiche-panel, #iti-panel, #prog-panel, .leaflet-marker-icon, .leaflet-popup')) return;   // un clic dans un volet, sur un point ou dans un popup ne referme pas le panneau ouvert ; un clic ailleurs sur la carte le referme
-    [...encOuverts].forEach(k => {   // un clic sur un élément que le panneau vient de redessiner n'est pas un clic ailleurs ; la liste ouverte avec les filtres fait partie du panneau des filtres
-      const o = cfg.encarts.find(x => x.id === k), sec = o && !liePaire(o) && o.ouv === 'bas' && document.getElementById('enc-' + o.id),
-        lie = sec && o.elts.includes('filtres') && blocListeAvecFiltres(o.id), pl = lie && document.getElementById('enc-p-' + lie.id);
-      if (sec && e.target.isConnected && !sec.contains(e.target) && !(pl && pl.contains(e.target))) fermerEnc(k);
-    });
-  });   // un clic ailleurs ferme les listes déroulantes
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { fermerMenus(null); if (ficheId === null) ouvrirEnc(null); } });   // Échap ferme d'abord la fiche ; le panneau ouvert reste jusqu'à l'Échap suivant
   d.querySelector('#filtres').addEventListener('input', e => {   // recherche dans une liste déroulante : on masque les valeurs qui ne correspondent pas
     if (e.target.classList.contains('flt-rech')) { const q = sansAccent(e.target.value.trim()); e.target.parentNode.querySelectorAll('label').forEach(l => { l.hidden = !sansAccent(l.textContent).includes(q); }); return; }
@@ -720,7 +714,6 @@ function majEnc() {   // reflète sur la page les blocs ouverts
 const barreOnListe = () => typeof barreOn === 'function' && barreOn('liste');
 const blocListeAvecFiltres = sauf => cfg.listeAvecFiltres && !barreOnListe() ? cfg.encarts.find(x => x.id !== sauf && x.pliable && x.titre && x.elts.includes('liste') && !x.elts.includes('filtres')) : null;   // panneau de la liste qui s'ouvre avec celui des filtres
 const aFiltres = () => cfg.encarts.some(x => x.elts.includes('filtres') && encOuverts.has(x.id));
-const liePaire = o => !!(cfg.listeAvecFiltres && o.elts.includes('liste') && !o.elts.includes('filtres') && aFiltres());
 function listeBarre(ouv) {   // la liste est dans la barre de boutons : son menu s'ouvre et se ferme avec les filtres
   if (!cfg.listeAvecFiltres || !barreOnListe()) return;
   const pl = barre.querySelector('#pop-liste'), bt = barre.querySelector('[data-b="liste"]'); pl.classList.toggle('ouvert', ouv); if (bt) bt.setAttribute('aria-pressed', String(ouv)); setListe(ouv);
