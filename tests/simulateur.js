@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path');
 
 const HTML = fs.readFileSync(process.env.CIFI_HTML || path.join(__dirname, '..', 'index.html'), 'utf8');   // CIFI_HTML : autre fichier à vérifier
-const SCRIPT = HTML.split('<script>').slice(1).map(s => s.split('</script>')[0]).sort((a, b) => b.length - a.length)[0];   // le script principal de la page
+const FICHIERS_JS = [...HTML.matchAll(/<script src="\.\/(js\/[^"]+)"><\/script>/g)].map(m => m[1]);   // scripts du widget, dans l'ordre de la page (hors bibliothèques de lib/)
+const SCRIPT = FICHIERS_JS.map(f => fs.readFileSync(path.join(path.dirname(process.env.CIFI_HTML || path.join(__dirname, '..', 'index.html')), f), 'utf8')).join('\n');   // les scripts du widget, mis bout à bout
 
 // Accès à l'état interne du widget (ajouté en fin de script, uniquement pour les tests)
 const EXPOSE = `;let _enr; globalThis.__t = { norm, dessiner, construire, modal, VERSION,
@@ -49,4 +50,4 @@ function charger() {
   run(L, grist, doc, loc, { innerWidth: 1000, innerHeight: 700, print() {} }, () => {}, (...a) => (globalThis.__fetch || (() => Promise.resolve({ ok: false })))(...a), { getItem: () => null, setItem() {} });
   return { T: globalThis.__t, rappels };
 }
-module.exports = { charger, SCRIPT, HTML };
+module.exports = { charger, SCRIPT, HTML, FICHIERS_JS };
