@@ -1,5 +1,5 @@
 // Constantes, outils de mise en forme, lecture et normalisation de la configuration, règles d'affichage des points.
-const VERSION = '233';
+const VERSION = '234';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond', 'goutte', 'carre', 'losange', 'triangle'],
   FORMES_LIB = { rond: 'Rond', goutte: 'Goutte', carre: 'Carré', losange: 'Losange', triangle: 'Triangle' };

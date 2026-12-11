@@ -6,7 +6,8 @@
 <title>Carte</title>
 
 <!--
-  Les bibliothèques sont chargées depuis le dossier "lib" (aucun site tiers).
+  Widget carte pour Grist. Organisation des fichiers : voir LISEZMOI.md (partie 3).
+  Leaflet et Leaflet.markercluster sont chargés depuis le dossier "lib".
   Si le dossier lib est vide, exécutez telecharger-libs.ps1 (Windows) ou telecharger-libs.sh (Linux/Mac). Voir LISEZMOI.md.
   grist-plugin-api.js : chargé d'abord depuis le serveur Grist (changez l'adresse si votre instance est différente) ; s'il ne répond pas, on lit la copie de lib/. Pour la créer ou la mettre à jour : ouvrez https://<votre-serveur-grist>/grist-plugin-api.js et enregistrez la page sous ce nom (Ctrl+S).
 -->
@@ -18,20 +19,21 @@
 <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
 <script>window.grist || document.write('<script src="./lib/grist-plugin-api.js"><\/script>');   // si le serveur Grist ne répond pas, on lit la copie locale (lib/)</script>
 
-<link rel="stylesheet" href="./css/carte.css">
+<!-- ?v= : numéro de version (VERSION dans js/01-base.js), pour que les navigateurs ne gardent pas d'anciens fichiers en cache -->
+<link rel="stylesheet" href="./css/carte.css?v=234">
 </head>
 <body>
 <div id="map"></div>
 <div id="msg"></div>
 <aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
 
-<script src="./js/01-base.js"></script>
-<script src="./js/02-carte.js"></script>
-<script src="./js/03-fiches.js"></script>
-<script src="./js/04-grist.js"></script>
-<script src="./js/05-interface.js"></script>
-<script src="./js/06-suivi.js"></script>
-<script src="./js/07-itineraire.js"></script>
-<script src="./js/08-configuration.js"></script>
+<script src="./js/01-base.js?v=234"></script>
+<script src="./js/02-carte.js?v=234"></script>
+<script src="./js/03-fiches.js?v=234"></script>
+<script src="./js/04-grist.js?v=234"></script>
+<script src="./js/05-interface.js?v=234"></script>
+<script src="./js/06-suivi.js?v=234"></script>
+<script src="./js/07-itineraire.js?v=234"></script>
+<script src="./js/08-configuration.js?v=234"></script>
 </body>
 </html>

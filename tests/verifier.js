@@ -2,7 +2,7 @@
 //   node tests/verifier.js          vérifie le fichier (code de sortie 1 si un problème est détecté)
 //   node tests/verifier.js --maj    enregistre le comportement actuel comme nouvelle référence (après un changement voulu)
 //   CIFI_HTML=autre.html node tests/verifier.js    vérifie un autre fichier
-const { charger, SCRIPT } = require('./simulateur.js');
+const { charger, SCRIPT, HTML, FICHIERS_JS } = require('./simulateur.js');
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
@@ -16,6 +16,10 @@ const ok = (c, msg) => {
 const copie = x => JSON.parse(JSON.stringify(x));
 
 console.log('1. Contrôles statiques du code');
+{
+  const version = (SCRIPT.match(/const VERSION = '(\d+)'/) || [])[1], liens = [...HTML.matchAll(/(?:src|href)="\.\/(?:js|css)\/[^"?]+\?v=(\d+)"/g)].map(m => m[1]);
+  ok(FICHIERS_JS.length > 0 && liens.length === FICHIERS_JS.length + 1 && liens.every(v => v === version), `index.html charge ${FICHIERS_JS.length} scripts et la feuille de style avec ?v=${version} (même numéro que VERSION)`);
+}
 try {
   new Function(SCRIPT);
   ok(true, 'le script est syntaxiquement correct');

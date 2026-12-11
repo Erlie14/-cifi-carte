@@ -4,7 +4,7 @@ const fs = require('fs'),
   path = require('path');
 
 const HTML = fs.readFileSync(process.env.CIFI_HTML || path.join(__dirname, '..', 'index.html'), 'utf8'); // CIFI_HTML : autre fichier à vérifier
-const FICHIERS_JS = [...HTML.matchAll(/<script src="\.\/(js\/[^"]+)"><\/script>/g)].map(m => m[1]); // scripts du widget, dans l'ordre de la page (hors bibliothèques de lib/)
+const FICHIERS_JS = [...HTML.matchAll(/<script src="\.\/(js\/[^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m => m[1]); // scripts du widget, dans l'ordre de la page (hors bibliothèques de lib/)
 const SCRIPT = FICHIERS_JS.map(f =>
   fs.readFileSync(path.join(path.dirname(process.env.CIFI_HTML || path.join(__dirname, '..', 'index.html')), f), 'utf8')
 ).join('\n'); // les scripts du widget, mis bout à bout
