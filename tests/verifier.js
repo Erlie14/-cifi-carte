@@ -192,6 +192,8 @@ console.log('5. Ouverture de la configuration');
     ok(T.caseG('Tab', 'B', true) === null, 'colonne booléenne réglée en texte dans Grist : pas de case');
     T.stylesT.Tab.B.wo = {}; T.setOpts({});
     ok(T.caseG('Tab', 'B', true) === null, 'sans la reprise du style Grist : texte Oui / Non comme avant');
+    const j1 = Date.UTC(2026, 4, 1), j12 = Date.UTC(2026, 4, 12);
+    ok(T.fmtDate(j12, 'DD/MM/YYYY') === '12/05/2026' && T.fmtDate(j12, 'YYYY-MM-DD') === '2026-05-12' && T.fmtDate(j1, 'Do MMMM YYYY') === '1er mai 2026' && T.fmtDate(j12, 'dddd D MMM') === 'mardi 12 mai' && T.fmtDate(j12, '[Le] DD') === 'Le 12', 'formats de date de Grist : jour, mois, année, jour ordinal, nom du jour, texte entre crochets');
     delete globalThis.__ecrit; delete globalThis.__fetch;
   }
 

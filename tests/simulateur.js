@@ -11,7 +11,7 @@ const EXPOSE = `;let _enr; globalThis.__t = { norm, dessiner, construire, modal,
   get cfg() { return cfg; }, get opts() { return opts; }, setCfg(c) { cfg = c; },
   fichier, ouvrirFiche, get marq() { return marqueurs; }, get fichePanel() { return panneau.innerHTML; },
   dansCommune, setZone(z) { communeZone = z; }, icone, caseG, typesT, stylesT, filtreSel, filtresBloc, setFiltres(d) { filtresDefs = d; }, get raz() { return document.getElementById('flt-raz'); }, majCluster, ouvrirProg, appliquerFiltres, majListe, majLegende, majSug, progDessiner, dessinerBarre, afficherMsg, setRech(v) { recherche = v; },
-  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, setItiOrdre(v) { itiOrdre = v; }, get ouvert() { return modal.classList.contains('ouvert'); },
+  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, fmtDate, setItiOrdre(v) { itiOrdre = v; }, get ouvert() { return modal.classList.contains('ouvert'); },
   coupeSauvegarde() { _enr = enregistrer; enregistrer = () => {}; }, rendSauvegarde() { if (_enr) enregistrer = _enr; }, get html() { return modal.innerHTML; } };`;
 
 function proxyPermissif() {   // objet qui accepte tout appel et toute lecture (pour les parties de Leaflet sans importance ici)
