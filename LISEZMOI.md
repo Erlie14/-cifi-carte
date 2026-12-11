@@ -15,7 +15,8 @@ cifi-carte/
 ├── lib/                     ← bibliothèques Leaflet (à remplir, étape 1)
 ├── telecharger-libs.ps1     ← script Windows
 ├── telecharger-libs.sh      ← script Linux / Mac
-└── LISEZMOI.md
+├── LISEZMOI.md
+└── tests/                   ← vérifications automatiques (non nécessaires à la publication)
 ```
 
 ### Étape 1 – Remplir le dossier `lib` (une seule fois)
@@ -47,16 +48,15 @@ Pour modifier le widget, remplacez simplement `index.html` sur le serveur. Les u
 1. Ouvrez votre document, puis **Ajouter nouveau > Ajouter un widget à la page**.
 2. Dans « Sélectionner le widget », choisissez **Personnalisé**, puis la table qui contient vos établissements.
 3. Cliquez sur les trois points du widget > **Options du widget**. Dans « Entrer l'URL personnalisée », collez l'adresse du widget, puis validez.
-4. Choisissez le niveau d'accès **« Lire la table »** (le widget ne demande rien de plus).
+4. Choisissez le niveau d'accès **« Accès complet »**. Le widget en a besoin pour lire les noms et formats de toutes les colonnes, et les tables liées choisies dans ses réglages. N'utilisez donc qu'un widget publié sur un serveur de confiance.
 5. Dans le panneau de droite, associez les colonnes :
-   - **Nom de l'établissement** (obligatoire)
+   - **Nom du point** (obligatoire)
    - **Latitude** et **Longitude** (obligatoires, colonnes numériques)
-   - **Niveau de risque** (facultatif ; texte du type Faible / Moyen / Élevé / Critique)
-6. Toutes les autres colonnes apparaissent automatiquement dans la fiche pliable.
+6. Cliquez sur **« Ouvrir la configuration »** dans le panneau de droite pour choisir les colonnes du popup et de la fiche, les règles de couleur des points, les filtres, etc. Seules les personnes autorisées à modifier la structure du document peuvent enregistrer ces réglages.
 
 ### Astuces
 - Pour relier la carte à une fiche détaillée : sur le widget carte, utilisez « Sélectionner par » avec l'autre widget. Un clic sur un point sélectionne alors la ligne correspondante.
-- Pour cacher des colonnes dans la fiche : modifiez la ligne `COLONNES_MASQUEES` en haut du script de `index.html`.
+- Les colonnes affichées dans le popup et la fiche se choisissent dans la configuration (onglet « Popup et fiche »).
 - Les points sans latitude/longitude valides ne s'affichent pas ; leur nombre est indiqué en haut à gauche.
 
 ### En cas de problème
@@ -66,4 +66,14 @@ Pour modifier le widget, remplacez simplement `index.html` sur le serveur. Les u
 | Message « Associez les colonnes » | Les colonnes nom, latitude, longitude ne sont pas encore choisies |
 | Fond de carte gris | `data.geopf.fr` est bloqué sur le réseau |
 | Aucun point | Latitude et longitude vides, ou inversées, ou au mauvais format (texte avec virgule) |
-| Marqueurs gris avec « ? » | Valeur de niveau non reconnue : voir la liste `MOTS` dans `index.html` |
+| Tous les points ont la même couleur | Aucune règle d'affichage ne s'applique : voir l'onglet « Points » de la configuration |
+
+---
+
+## Partie 3 – Pour la personne qui modifie `index.html`
+
+Avant de publier une nouvelle version, lancez les vérifications automatiques (Node 18 ou plus récent, aucune installation nécessaire) :
+```
+node tests/verifier.js
+```
+Elles font tourner le widget sans navigateur, essaient chaque réglage de la configuration, l'itinéraire, et vérifient qu'aucun texte venant des données n'est interprété comme du code. Après un changement voulu du comportement de la configuration, enregistrez la nouvelle référence avec `node tests/verifier.js --maj`.

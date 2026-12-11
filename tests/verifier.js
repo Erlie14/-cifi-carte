@@ -89,37 +89,28 @@ else { const ref = JSON.parse(fs.readFileSync(REF, 'utf8')), diff = Object.keys(
   if (diff.length || nouv.length) console.log('      Changement voulu ? Relancez avec : node tests/verifier.js --maj'); }
 
 console.log('4. Chaque réglage dessiné a un gestionnaire');
-const gerees = new Set([...SCRIPT.matchAll(/case '([^']+)'/g)].map(m => m[1])), sansGestion = [...vues].filter(a => !gerees.has(a) && a !== 'pk-q');
+const gerees = new Set([...SCRIPT.matchAll(/case '([^']+)'|\b(?:up|down|del):'([^']+)'/g)].map(m => m[1] || m[2])), sansGestion = [...vues].filter(a => !gerees.has(a) && a !== 'pk-q');
 ok(sansGestion.length === 0, vues.size + ' types de contrôles dessinés' + (sansGestion.length ? ', sans gestionnaire : ' + sansGestion.join(', ') : ', tous gérés'));
 const jamais = [...gerees].filter(c => !vues.has(c) && /^[a-z][\w-]*$/.test(c));
 console.log('   (information) gestionnaires jamais exercés par ces essais : ' + jamais.length + ' → ' + jamais.join(', '));
 T.rendSauvegarde();
-console.log('5. Ouverture de la configuration et diagnostic');
+console.log('5. Ouverture de la configuration');
 (async () => {
   const attendre = ms => new Promise(r => setTimeout(r, ms));
   const essai = async (mode, echo) => { T.fermerReglages(); globalThis.__serveur = { mode, echo }; rappels.opt({}); await attendre(80); const t0 = Date.now(); await T.demanderConfig(); return { ouvert: T.ouvert, ms: Date.now() - t0 }; };
   let r = await essai('accepte', true); ok(r.ouvert && r.ms < 1500, 'Grist renvoie l’écho de l’enregistrement : le volet s’ouvre tout de suite (' + r.ms + ' ms)');
   r = await essai('accepte', false); ok(!r.ouvert, 'aucun écho de Grist : le volet reste fermé (et le message indique ?config=force)');
   globalThis.__loc.search = '?config=force'; r = await essai('accepte', false); ok(r.ouvert, '?config=force : le volet s’ouvre même sans écho'); globalThis.__loc.search = '';
-  T.fermerReglages(); globalThis.__serveur = { mode: 'accepte', echo: true }; globalThis.__fetch = async u => ({ ok: true, status: 200, json: async () => ({}) });
-  const lignes = (await T.diagnostic()).join('\n');
-  ok(/TROUVÉ/.test(lignes) && /Écho de Grist vers le widget : reçu/.test(lignes) && /HTTP 200/.test(lignes), 'le diagnostic rapporte : relecture du serveur, écho, droit de lire la liste des accès');
-  ok(!/JETON-SECRET/.test(lignes), 'le diagnostic n’affiche jamais le jeton d’accès');
   delete globalThis.__serveur; delete globalThis.__fetch;
 
-  console.log('6. Itinéraire : avertissements, départ par adresse ou par position');
+  console.log('6. Itinéraire : avertissements, boutons, départ par adresse, optimisation');
   const iti = T.iti; T.setOpts({});
   ok(/peuvent contenir des erreurs/.test(T.itiAvert()) && !/à pied/i.test(T.itiAvert()), 'avertissement général affiché ; rien de spécifique à pied en voiture');
   iti.mode = 'pedestrian'; ok(/À pied : trajet donné à titre indicatif/.test(T.itiAvert()), 'avertissement supplémentaire affiché pour l’itinéraire à pied'); iti.mode = 'car';
   T.setOpts({ iti_avert: '', iti_avert_pied: '' }); iti.mode = 'pedestrian'; ok(T.itiAvert() === '', 'les deux avertissements peuvent être masqués (texte vide)'); iti.mode = 'car'; T.setOpts({});
-  T.itiDessiner(); const h = T.itiPanel.innerHTML; ok(/data-i="dep"/.test(h) && /data-i="adr"/.test(h) && /data-i="pos"/.test(h), 'trois façons de choisir le départ : carte, adresse, ma position');
-  const pos = x => T.itiPanel.innerHTML.indexOf(x);
-  ok(pos('Départ :') < pos('Ajouter des arrivées :') && pos('data-i="pos"') < pos('Ajouter des arrivées :') && pos('Ajouter des arrivées :') < pos('data-i="tous"') && pos('data-i="tous"') < pos('data-i="opt"') && pos('data-i="opt"') < pos('data-i="calc"'), 'mise en page : bloc Départ, puis bloc Arrivées, puis Optimiser et Supprimer, puis Calculer');
-  const ligneOpt = (T.itiPanel.innerHTML.match(/<div class="iti-actions">(?:(?!<\/div>).)*data-i="opt"(?:(?!<\/div>).)*<\/div>/) || [''])[0];
-  ok(/Optimiser l’ordre des points/.test(ligneOpt) && /data-i="vider">Supprimer</.test(ligneOpt) && !/Vider/.test(T.itiPanel.innerHTML) && !/data-i="calc"/.test(ligneOpt), '« Optimiser l’ordre des points » et « Supprimer » sur la même ligne (le mot « Vider » a disparu)');
-  ok(/Pour ajouter des points, cliquez sur le bouton/.test(T.itiPanel.innerHTML), 'message d’indication clair affiché quand la liste est vide');
-  T.setOpts({ iti_pos: false }); T.itiDessiner(); ok(!/data-i="pos"/.test(T.itiPanel.innerHTML) && /data-i="adr"/.test(T.itiPanel.innerHTML), '« Ma position » peut être retiré sans toucher aux autres départs');
-  rappels.rec([{ id: 1, Nom: 'A', Latitude: 50, Longitude: 2 }], {}); const d1 = T.marq.values().next().value._cifi;
+  T.itiDessiner(); const h = T.itiPanel.innerHTML;
+  ok(/data-iti-q="dep"/.test(h) && /data-iti-q="arr"/.test(h) && /data-i="plus"/.test(h) && /data-i="valider"/.test(h), 'panneau : champs Départ et Arrivée, bouton « Ajouter une étape », bouton « Valider »');
+  rappels.rec([{ id: 1, Nom: 'A', Latitude: 50, Longitude: 2 }, { id: 2, Nom: 'B', Latitude: 50.5, Longitude: 2.5 }, { id: 3, Nom: 'C', Latitude: 50.1, Longitude: 2.1 }, { id: 4, Nom: 'D', Latitude: 50.4, Longitude: 2.4 }], {}); const d1 = T.marq.get(1)._cifi;
   ok(/btn-iti/.test(T.fichier(d1)), 'bouton « ＋ Itinéraire » affiché dans le popup par défaut');
   T.setOpts({ pop_iti: false }); ok(!/btn-iti/.test(T.fichier(d1)) && /btn-fiche/.test(T.fichier(d1)), 'bouton « ＋ Itinéraire » masqué dans le popup, « Voir la fiche complète » conservé'); T.setOpts({});
   T.setOpts({ pop_fiche: false }); ok(!/btn-fiche/.test(T.fichier(d1)) && /btn-iti/.test(T.fichier(d1)), 'bouton « Voir la fiche complète » masqué : le popup garde « ＋ Itinéraire »');
@@ -130,14 +121,18 @@ console.log('5. Ouverture de la configuration et diagnostic');
   iti.adr.q = 'ab'; await T.itiChercherAdresse(); ok(/au moins 3 caractères/.test(iti.adr.msg) && url === '', 'une saisie trop courte n’interroge pas le service');
   iti.adr.q = '1 rue de Test'; await T.itiChercherAdresse(); ok(url.startsWith('https://data.geopf.fr/geocodage/search?q=1%20rue%20de%20Test') && iti.adr.res.length === 1 && iti.adr.res[0].lat === 48.85 && iti.adr.res[0].lng === 2.3, 'recherche d’adresse : bon service, coordonnées lues dans l’ordre longitude/latitude, résultat sans position ignoré');
   const clic = (i, k) => (T.itiPanel._ev.click || []).forEach(f => f({ target: { closest: () => ({ dataset: { i, k: String(k) } }) } }));
-  clic('adr-ok', 0); ok(iti.depart && iti.depart.lat === 48.85 && /^Adresse : 1 rue de Test/.test(iti.departLib) && !iti.adr.ouvert, 'choix d’une adresse : devient le point de départ');
+  clic('adr-ok', 0); ok(iti.depart && iti.depart.lat === 48.85 && /^Adresse : 1 rue de Test/.test(iti.departLib), 'choix d’une adresse : devient le point de départ');
   clic('deldep', 0); ok(!iti.depart && iti.departLib === '', 'le départ peut être retiré');
   globalThis.__fetch = async () => ({ ok: false, status: 504 }); iti.adr.q = 'une adresse'; await T.itiChercherAdresse(); ok(/impossible/.test(iti.adr.msg), 'service en panne : message clair, pas de blocage');
-  Object.defineProperty(globalThis, 'navigator', { value: { geolocation: { getCurrentPosition: (okf) => okf({ coords: { latitude: 50.1, longitude: 2.2 } }) } }, configurable: true });
-  T.itiPosition(); ok(iti.depart && iti.depart.lat === 50.1 && iti.departLib === 'Ma position', 'ma position : devient le point de départ');
-  clic('deldep', 0); Object.defineProperty(globalThis, 'navigator', { value: { geolocation: { getCurrentPosition: (okf, ko) => ko({ code: 1 }) } }, configurable: true });
-  T.itiPosition(); ok(!iti.depart && /refusée/.test(iti.msg), 'position refusée : message clair, aucun départ enregistré');
-  iti.depart = null; iti.ids = []; ok(/peuvent contenir des erreurs/.test(T.itiTexte()), 'la feuille de route copiée contient l’avertissement');
+  T.setItiOrdre(null); iti.depart = null; iti.arrivee = null; iti.ids = [1, 2, 3, 4]; T.itiOptimiserCalc(false);
+  ok(iti.ids.join() === '1,3,4,2', 'optimisation par le trajet : les étapes sont rangées de proche en proche (' + iti.ids.join() + ')');
+  iti.ids = [1, 2, 'a999', 3]; let plante = ''; try { T.itiOptimiserCalc(false); } catch (e) { plante = e.message; }
+  ok(!plante && iti.ids.includes('a999') && iti.ids.length === 4, 'une étape-adresse disparue ne fait pas planter l’optimisation' + (plante ? ' — ' + plante : ''));
+  const N = 100, grand = Array.from({ length: N }, (_, k) => ({ id: 100 + k, Nom: 'P' + k, Latitude: 45 + ((k * 37) % 100) / 50, Longitude: 2 + ((k * 61) % 100) / 50 }));
+  rappels.rec(grand, {}); iti.ids = grand.map(x => x.id); let t0 = Date.now(); T.itiOptimiserCalc(false); const duree = Date.now() - t0;
+  ok(iti.ids.length === N && new Set(iti.ids).size === N && duree < 1500, `optimisation de ${N} étapes : toutes conservées, en ${duree} ms`);
+  iti.ids = []; T.setItiOrdre('trajet');
+  delete globalThis.__fetch;
 
   console.log('7. Données piégées : aucun texte venant des données ne doit être interprété comme du code de page');
   {
@@ -156,24 +151,21 @@ console.log('5. Ouverture de la configuration et diagnostic');
     for (const [nom, f] of [['regroupement', T.majCluster], ['filtres et compteurs', T.appliquerFiltres], ['liste', T.majListe], ['légende', T.majLegende], ['suggestions', T.majSug], ['progression', T.ouvrirProg], ['barre', T.dessinerBarre]]) essayer(nom, f);
     T.setOnglet('points'); essayer('itinéraire', () => { T.iti.depart = { lat: 1, lng: 2 }; T.iti.departLib = PIEGE; T.iti.ids = [1]; T.itiDessiner(); return T.itiPanel.innerHTML; });
     const tous = [...sorties, ...globalThis.__ecrit];
-    const vus = ['popup', 'fp-tete', 'sug-i', 'prog-ind', 'leg-', 'rg-boite', 'iti-'].filter(k => !tous.some(t => t.includes(k)));
+    const vus = ['popup', 'fp-tete', 'sug-i', 'data-p="fermer"', 'leg-', 'rg-boite', 'iti-'].filter(k => !tous.some(t => t.includes(k)));
     ok(vus.length === 0, 'l’essai a exercé popup, fiche, suggestions, progression, légende, configuration, itinéraire (' + tous.length + ' écritures)' + (vus.length ? ' — non exercés : ' + vus.join(', ') : ''));
     ok(tous.some(t => t.includes('PIEGE')), 'le texte piégé est bien affiché quelque part (sous forme de texte)');
     const fautifs = tous.filter(t => brut.test(t));
     ok(fautifs.length === 0, 'aucun texte piégé n’est écrit tel quel dans la page' + (fautifs.length ? ' — ' + fautifs.length + ' écriture(s) fautive(s), début : ' + fautifs[0].slice(0, 100).replace(/\n/g, ' ') : ''));
-    T.setFiltres(T.norm({ filtres: [{ c: 'Type', type: 'unique' }, { c: 'Statut', type: 'unique', hors: true }] }).filtres);
-    const bloc = T.filtresBloc(), dedans = bloc.slice(bloc.indexOf('<details id="filtres-sec"'), bloc.indexOf('</details>', bloc.indexOf('<details id="filtres-sec"')));
-    ok(dedans.includes('data-c="Type"') && !dedans.includes('data-c="Statut"') && bloc.includes('data-c="Statut"'), 'un filtre « toujours visible » reste en dehors de la section Filtres pliable');
     const par = T.norm({}).encarts, dansEnc = par.flatMap(e => e.elts);
-    ok(par.length === 4 && new Set(dansEnc).size === dansEnc.length && dansEnc.includes('version'), 'par défaut : 4 encarts (filtres, liste, suivi, outils), chaque élément dans un seul encart');
-    const dm = T.norm({ encarts: [{ id: 'a', cote: 'zz', sens: 'x', larg: 30, haut: 5000 }, { id: 'b', cote: 'bd', sens: 'h', larg: 0, haut: 0 }] }).encarts;
-    ok(dm[0].cote === 'hg' && dm[0].sens === 'v' && dm[0].larg === 80 && dm[0].haut === 1200 && dm[1].cote === 'bd' && dm[1].sens === 'h' && dm[1].larg === 0 && dm[1].haut === 0, 'encarts : emplacement et sens inconnus remplacés par les valeurs par défaut, largeur et hauteur bornées (0 = automatique)');
-    const nz = T.norm({ encarts: [{ id: 'a b!', titre: 'X', fond: false, fondc: 'red;x', bordc: '#fff" onclick="x', elts: ['q', 'zzz', 'q'] }, { id: 'ab', elts: ['q', 'liste'] }, { id: 'ab', elts: [] }] }).encarts;
-    ok(nz.map(e => e.id).join() === 'ab,abx,abxx' && nz[0].elts.join() === 'q' && nz[1].elts.join() === 'liste' && nz[0].fondc === '' && nz[0].bordc === '' && nz[0].fond === false, 'encarts : identifiants uniques, élément inconnu ou en double écarté, un élément dans un seul encart, couleurs mal formées écartées')
+    ok(par.length === 2 && new Set(dansEnc).size === dansEnc.length && dansEnc.includes('filtres') && dansEnc.includes('iti'), 'par défaut : 2 panneaux (explorateur de données, outils), chaque élément dans un seul panneau');
+    const dp = T.norm({ disposition: { sens: 'x', pos: 'zz', uw: 30, uh: 5000 } }).disposition, dp0 = T.norm({}).disposition;
+    ok(dp.sens === 'h' && dp.pos === 'hg' && dp.uw === 60 && dp.uh === 200 && dp0.uw === 0 && dp0.uh === 0, 'disposition : emplacement et sens inconnus remplacés par les valeurs par défaut, tailles bornées (0 = automatique)');
+    const nz = T.norm({ encarts: [{ id: 'a b!', titre: 'X', fond: false, fondc: 'red;x', elts: ['q', 'zzz', 'q'] }, { id: 'ab', elts: ['q', 'liste'] }, { id: 'ab', elts: [] }] }).encarts;
+    ok(nz.map(e => e.id).join() === 'ab,abx,abxx' && nz[0].elts.join() === 'q' && nz[1].elts.join() === 'liste' && nz[0].fondc === '' && nz[0].fond === false, 'panneaux : identifiants uniques, élément inconnu ou en double écarté, un élément dans un seul panneau, couleurs mal formées écartées');
     T.setFiltres(T.norm({ filtres: [{ c: 'Type', type: 'multi', menu: true }, { c: 'Statut', type: 'multi' }] }).filtres);
     const blocM = T.filtresBloc();
     ok(/class="flt-d menu" data-c="Type"/.test(blocM) && /class="flt-d" data-c="Statut"/.test(blocM), 'un filtre à choix multiples peut s’afficher en liste déroulante (réglage propre à chaque filtre)');
-    T.setFiltres(T.norm({ filtres: [{ c: 'Type', type: 'unique' }, { c: 'Statut', type: 'unique', hors: true }] }).filtres);
+    T.setFiltres(T.norm({ filtres: [{ c: 'Type', type: 'unique' }, { c: 'Statut', type: 'unique' }] }).filtres);
     T.filtreSel.Type = ['x']; T.appliquerFiltres(); const raz = T.raz;
     ok(raz && raz.hidden === false, 'le bouton « Réinitialiser les filtres » apparaît dès qu’un filtre est actif');
     delete T.filtreSel.Type; T.appliquerFiltres();
@@ -200,6 +192,8 @@ console.log('5. Ouverture de la configuration et diagnostic');
     ok(T.caseG('Tab', 'B', true) === null, 'colonne booléenne réglée en texte dans Grist : pas de case');
     T.stylesT.Tab.B.wo = {}; T.setOpts({});
     ok(T.caseG('Tab', 'B', true) === null, 'sans la reprise du style Grist : texte Oui / Non comme avant');
+    const j1 = Date.UTC(2026, 4, 1), j12 = Date.UTC(2026, 4, 12);
+    ok(T.fmtDate(j12, 'DD/MM/YYYY') === '12/05/2026' && T.fmtDate(j12, 'YYYY-MM-DD') === '2026-05-12' && T.fmtDate(j1, 'Do MMMM YYYY') === '1er mai 2026' && T.fmtDate(j12, 'dddd D MMM') === 'mardi 12 mai' && T.fmtDate(j12, '[Le] DD') === 'Le 12', 'formats de date de Grist : jour, mois, année, jour ordinal, nom du jour, texte entre crochets');
     delete globalThis.__ecrit; delete globalThis.__fetch;
   }
 
