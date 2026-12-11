@@ -4,7 +4,10 @@ const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond', 'goutte', 'carre', 'losange', 'triangle'],
   FORMES_LIB = { rond: 'Rond', goutte: 'Goutte', carre: 'Carré', losange: 'Losange', triangle: 'Triangle' };
 const pastille = (f, c, t, bc, be, tail) =>
-  `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round(((be ?? 3) * tail) / 30))}px solid ${bc};`) : ''}width:${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px"><span>${esc(t || '')}</span></span></span>`;
+  `<span class="sw" style="width:${tail + 4}px"><span class="pin f-${f}${sombre(c) ? ' sombre' : ''}" style="background:` +
+  `${c};${bc ? (be === 0 ? 'border:0;' : `border:${Math.max(1, Math.round(((be ?? 3) * tail) / 30))}px solid ${bc};`) : ''}width:` +
+  `${tail}px;height:${tail}px;font-size:${String(t || '').length > 2 ? Math.round(tail * 0.36) : Math.round(tail * 0.55)}px">` +
+  `<span>${esc(t || '')}</span></span></span>`;
 const swatch = (f, c, t, bc, be) => pastille(f, c, t, bc, be, 22);
 function etiquetteHtml(st, e, vals) {
   // symbole devant un nom : identique au point (bordure comprise) ou personnalisé
@@ -39,7 +42,8 @@ const POLICES = {
 };
 
 const geopf = (l, f) =>
-  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${f}&LAYER=${l}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=` +
+  `${f}&LAYER=${l}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const fonds = {
   'Plan IGN': L.tileLayer(geopf('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), {
     maxNativeZoom: 19,

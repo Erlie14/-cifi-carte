@@ -48,7 +48,8 @@ function majSug() {
     l
       .map(
         (d, i) =>
-          `<button type="button" role="option" class="sug-i${i === sugIdx ? ' on' : ''}" data-id="${Number(d.id)}"><span>${esc(d.nom || 'Sans nom')}</span>${champTape(d)}</button>`
+          `<button type="button" role="option" class="sug-i${i === sugIdx ? ' on' : ''}" data-id="` +
+          `${Number(d.id)}"><span>${esc(d.nom || 'Sans nom')}</span>${champTape(d)}</button>`
       )
       .join('') +
     (vis.length > l.length

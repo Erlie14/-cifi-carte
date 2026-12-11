@@ -88,7 +88,9 @@ function progBarres(I, P) {
     const L = cfg.prog.lien,
       filtre =
         L && I.grp
-          ? `<button type="button" class="prog-f${cfg.prog.lienPos === 'd' ? ' d' : ''}${progFocus && progFocus.c === I.grp && progFocus.v === o.nom ? ' on' : ''}" data-g="${esc(o.nom)}">${esc(L)}</button>`
+          ? `<button type="button" class="prog-f${cfg.prog.lienPos === 'd' ? ' d' : ''}` +
+            `${progFocus && progFocus.c === I.grp && progFocus.v === o.nom ? ' on' : ''}" data-g="` +
+            `${esc(o.nom)}">${esc(L)}</button>`
           : '';
     return `<div class="prog-l" data-g="${esc(o.nom)}"><div class="prog-t"><span>${esc(o.nom)}</span><span>${t}</span></div>${barre}${filtre}</div>`;
   };
@@ -114,8 +116,9 @@ function progBarres(I, P) {
       : ''; // la légende ne dépend pas des valeurs écrites sur les lignes
   return {
     gc: I.grp,
-    html: `${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}${leg}${legR}
-    ${rows.map(ligne).join('') || '<p class="vide">Aucune donnée.</p>'}`
+    html:
+      `${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}${leg}${legR}
+    ` + `${rows.map(ligne).join('') || '<p class="vide">Aucune donnée.</p>'}`
   };
 }
 // Les pages qui ont au moins un élément complet, avec le numéro de ces éléments
@@ -146,17 +149,20 @@ function progDessiner() {
   });
   const niv =
     pgs.length > 1
-      ? `<div class="prog-niv" role="group" aria-label="Pages">${pgs.map((g, n) => `<button type="button" data-p="vue" data-v="${n}" class="iti-btn2${g.nom === vue ? ' on' : ''}" aria-pressed="${g.nom === vue}">${esc(g.nom)}</button>`).join('')}</div>`
+      ? `<div class="prog-niv" role="group" aria-label="Pages">${pgs.map((g, n) => `<button type="button" data-p="vue" data-v="${n}" class="iti-btn2${g.nom === vue ? ' on' : ''}" aria-pressed="` + `${g.nom === vue}">${esc(g.nom)}</button>`).join('')}</div>`
       : '';
   progPanel.innerHTML =
     tete +
     `<div class="fp-corps">${niv}
     ${progFocus ? `<div class="prog-focus">Seuls les points de « ${esc(progFocus.v)} » sont affichés. <button type="button" data-p="tous">Afficher tous les points</button></div>` : ''}
-    ${vis
+    ` +
+    `${vis
       .map(k => {
         const I = P.inds[k];
         return vis.length > 1
-          ? `<details class="prog-ind" data-ind="${k}" data-c="${esc(blocs[k].gc)}"${progFerme.has(k) ? '' : ' open'}><summary>${esc(I.nom || 'Élément ' + (k + 1))}</summary>${blocs[k].html}</details>`
+          ? `<details class="prog-ind" data-ind="${k}" data-c="${esc(blocs[k].gc)}"` +
+              `${progFerme.has(k) ? '' : ' open'}><summary>${esc(I.nom || 'Élément ' + (k + 1))}</summary>` +
+              `${blocs[k].html}</details>`
           : `<div data-ind="${k}" data-c="${esc(blocs[k].gc)}">${blocs[k].html}</div>`;
       })
       .join('')}</div>`;

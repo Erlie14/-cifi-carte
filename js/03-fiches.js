@@ -14,11 +14,15 @@ const lignes = (l, px, ps) =>
         ? x.ref.ids
             .map(
               (id, i) =>
-                `<a class="ref" href="#" data-t="${esc(x.ref.t)}" data-id="${esc(id)}" data-n="${esc(x.ref.noms[i])}">${esc(x.ref.noms[i])}<span class="ref-ico" aria-hidden="true">↗</span></a>`
+                `<a class="ref" href="#" data-t="${esc(x.ref.t)}" data-id="${esc(id)}" data-n="` +
+                `${esc(x.ref.noms[i])}">${esc(x.ref.noms[i])}<span class="ref-ico" aria-hidden="true">↗</span></a>`
             )
             .join(', ')
         : esc(v);
-      return `<dt${cn ? ` class="${cn}"` : ''}${sd ? ` style="${sd}"` : ''}>${esc(k)}</dt><dd${cv ? ` class="${cv}"` : ''}${sv ? ` style="${sv}"` : ''}>${x.gs && cssG(x.gs) ? `<span style="${cssG(x.gs)}">${val}</span>` : val}</dd>`;
+      return (
+        `<dt${cn ? ` class="${cn}"` : ''}${sd ? ` style="${sd}"` : ''}>${esc(k)}</dt>` +
+        `<dd${cv ? ` class="${cv}"` : ''}${sv ? ` style="${sv}"` : ''}>${x.gs && cssG(x.gs) ? `<span style="${cssG(x.gs)}">${val}</span>` : val}</dd>`
+      );
     })
     .join('')}</dl>`;
 const champsDe = (liste, vals) =>
@@ -31,7 +35,8 @@ const champsDe = (liste, vals) =>
     .filter(a => a[1] !== null && a[1] !== ''); // une valeur vide (ou booléen faux) n'affiche pas la ligne
 const etiquette = d =>
   d.style.cat >= 0
-    ? `<span class="niv" style="background:${d.style.couleur};color:${sombre(d.style.couleur) ? '#161616' : '#fff'}">${esc(nomRegle(cfg.regles[d.style.cat]))}</span>`
+    ? `<span class="niv" style="background:${d.style.couleur};color:${sombre(d.style.couleur) ? '#161616' : '#fff'}">` +
+      `${esc(nomRegle(cfg.regles[d.style.cat]))}</span>`
     : '';
 function enteteDe(d, k) {
   const h = cfg.entetes[k],
@@ -79,9 +84,23 @@ function stylerCols(cols, p) {
 }
 function fichier(d) {
   const e = enteteDe(d, 'popup');
-  return `<div class="fiche" style="--niv:${d.style.couleur}"><header style="${e.st}"><h3 style="${e.ts}">${esc(e.titre)}</h3>${e.sous ? `<div class="sous">${esc(e.sous)}</div>` : ''}${e.etiq}</header>
-    <div class="corps">${cfg.popup.length ? (R => lignes(champsDe(R.cols, d.vals), 0, R.ps))(stylerCols(cfg.popup, 'p')) : '<p style="padding:10px 14px;margin:0;color:var(--muted);font-size:13px">Choisissez les colonnes du popup dans « Configurer le widget ».</p>'}</div>
-    ${(bt => (bt ? `<div class="pied">${bt}</div>` : ''))([opt('pop_fiche', true) !== false && `<button type="button" class="btn-fiche" data-id="${Number(d.id)}">Voir la fiche complète</button>`, opt('pop_iti', true) !== false && `<button type="button" class="btn-iti" data-id="${Number(d.id)}" style="background:#fff;color:var(--accent);border:1px solid var(--accent)">＋ Itinéraire</button>`].filter(Boolean).join(' '))}</div>`;
+  const boutons = [
+    opt('pop_fiche', true) !== false &&
+      `<button type="button" class="btn-fiche" data-id="${Number(d.id)}">Voir la fiche complète</button>`,
+    opt('pop_iti', true) !== false &&
+      `<button type="button" class="btn-iti" data-id="${Number(d.id)}" style="background:#fff;color:var(--accent);border:1px solid var(--accent)">＋ Itinéraire</button>`
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    `<div class="fiche" style="--niv:${d.style.couleur}"><header style="${e.st}">` +
+    `<h3 style="${e.ts}">${esc(e.titre)}</h3>${e.sous ? `<div class="sous">${esc(e.sous)}</div>` : ''}` +
+    `${e.etiq}</header>
+    <div class="corps">` +
+    `${cfg.popup.length ? (R => lignes(champsDe(R.cols, d.vals), 0, R.ps))(stylerCols(cfg.popup, 'p')) : '<p style="padding:10px 14px;margin:0;color:var(--muted);font-size:13px">Choisissez les colonnes du popup dans « Configurer le widget ».</p>'}</div>
+    ` +
+    `${boutons ? `<div class="pied">${boutons}</div>` : ''}</div>`
+  );
 }
 let gsForce = null; // pendant l'affichage d'un tableau lié : sa propre case décide (oui ou non), pas le réglage général
 const gsOn = () => (gsForce !== null ? gsForce : opt('style_grist', false) === true);
@@ -247,7 +266,12 @@ const styleTab = o => {
 const tabHtml = (o, heads, rows, w) => {
   const st = styleTab(o),
     a = o.larg === 'auto';
-  return `<div class="mini-wrap"><table class="mini${a ? '' : ' ligne'}"${st ? ` style="${st}"` : ''}>${a ? `<colgroup>${w.map(c => `<col${c.w ? ` style="width:${c.w}"` : ''}>`).join('')}</colgroup>` : ''}<thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((x, j) => `<td${x.s || ''}${a && w[j].nw ? ' class="nw"' : ''}>${esc(x.v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return (
+    `<div class="mini-wrap"><table class="mini${a ? '' : ' ligne'}"${st ? ` style="${st}"` : ''}>` +
+    `${a ? `<colgroup>${w.map(c => `<col${c.w ? ` style="width:${c.w}"` : ''}>`).join('')}</colgroup>` : ''}<thead>` +
+    `<tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    `${rows.map(r => `<tr>${r.map((x, j) => `<td${x.s || ''}${a && w[j].nw ? ' class="nw"' : ''}>${esc(x.v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  );
 };
 const tabVert = (o, heads, rows) => {
   // disposition verticale : un champ par ligne, un résultat par colonne
@@ -255,7 +279,10 @@ const tabVert = (o, heads, rows) => {
     .map((h, j) => ({ h, c: rows.map(r => r[j]) }))
     .filter(x => x.c.some(y => y && y.v !== null && y.v !== undefined && y.v !== ''));
   const st = styleTab(o); // mêmes réglages que le tableau horizontal
-  return `<div class="mini-wrap"><table class="mini vert"${st ? ` style="${st}"` : ''}><tbody>${l.map(x => `<tr><th scope="row">${esc(x.h)}</th>${x.c.map(y => `<td${(y && y.s) || ''}>${esc((y && y.v) ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return (
+    `<div class="mini-wrap"><table class="mini vert"${st ? ` style="${st}"` : ''}>` +
+    `<tbody>${l.map(x => `<tr><th scope="row">${esc(x.h)}</th>${x.c.map(y => `<td${(y && y.s) || ''}>${esc((y && y.v) ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  );
 };
 function sectionDonnees(sec, vals, d, i) {
   // section « liste de colonnes » ou « tableau lié »
@@ -334,7 +361,10 @@ function sectionDonnees(sec, vals, d, i) {
             o = etatSections.has(id)
               ? etatSections.get(id)
               : lien.sousOuvert === 'toutes' || (lien.sousOuvert === 'premiere' && j === 0);
-          return `<details class="theme sub" data-t="${esc(id)}"${o ? ' open' : ''}><summary>${esc(k)} <span class="nb">(${g.get(k).length})</span></summary>${tab(cs, g.get(k), w)}</details>`;
+          return (
+            `<details class="theme sub" data-t="${esc(id)}"${o ? ' open' : ''}><summary>` +
+            `${esc(k)} <span class="nb">(${g.get(k).length})</span></summary>${tab(cs, g.get(k), w)}</details>`
+          );
         })
         .join('');
     }
@@ -359,7 +389,9 @@ function corpsFiche(d) {
     secs
       .map(
         (x, k) =>
-          `<details class="theme" data-t="s${x.i}"${ouvert('s' + x.i, k) ? ' open' : ''}><summary>${esc(x.sec.nom || 'Section')} <span class="nb">(${x.r.n})</span></summary>${x.sec.desc ? `<p class="sec-desc">${esc(x.sec.desc)}</p>` : ''}${x.r.html}</details>`
+          `<details class="theme" data-t="s${x.i}"${ouvert('s' + x.i, k) ? ' open' : ''}>` +
+          `<summary>${esc(x.sec.nom || 'Section')} <span class="nb">(${x.r.n})</span>` +
+          `</summary>${x.sec.desc ? `<p class="sec-desc">${esc(x.sec.desc)}</p>` : ''}${x.r.html}</details>`
       )
       .join('')
   );
@@ -376,8 +408,12 @@ function ouvrirFiche(id, focus = true) {
   if (focus) chargerLiees();
   const eh = enteteDe(d, 'fiche'); // relecture des tables liées seulement à l'ouverture par la personne : un nouvel affichage (après chargement, clic sur un autre point) n'en relance pas
   panneau.style.setProperty('--niv', d.style.couleur);
-  panneau.innerHTML = `<div class="fp-tete" style="${eh.st}"><button type="button" class="fp-fermer" aria-label="Fermer la fiche">✕</button><h2 style="${eh.ts}">${esc(eh.titre)}</h2>${eh.sous ? `<div class="sous">${esc(eh.sous)}</div>` : ''}${eh.etiq}</div>
-    <div class="fp-corps">${corpsFiche(d)}</div>${opt('fiche_iti', true) !== false ? '<div class="fp-pied"><button type="button" class="fp-iti">＋ Ajouter à l’itinéraire</button></div>' : ''}`;
+  panneau.innerHTML =
+    `<div class="fp-tete" style="${eh.st}"><button type="button" class="fp-fermer" aria-label="Fermer la fiche">✕</button>` +
+    `<h2 style="${eh.ts}">${esc(eh.titre)}</h2>${eh.sous ? `<div class="sous">${esc(eh.sous)}</div>` : ''}` +
+    `${eh.etiq}</div>
+    <div class="fp-corps">` +
+    `${corpsFiche(d)}</div>${opt('fiche_iti', true) !== false ? '<div class="fp-pied"><button type="button" class="fp-iti">＋ Ajouter à l’itinéraire</button></div>' : ''}`;
   panneau.classList.add('ouvert');
   panneau.setAttribute('aria-hidden', 'false');
   if (focus) panneau.querySelector('.fp-fermer').focus();
@@ -392,8 +428,12 @@ function ouvrirLiee(t, id, nom) {
   fermerIti();
   fermerProg(true);
   panneau.style.setProperty('--niv', '#6b7785');
-  panneau.innerHTML = `<div class="fp-tete"><button type="button" class="fp-fermer" aria-label="Fermer">✕</button><h2>${esc(nom || 'Fiche liée')}</h2><span class="niv" style="background:#6b7785;color:#fff">${esc(joli(t))}</span></div>
-    <div class="fp-corps">${l.length ? lignes(l) : '<p class="vide">Aucune information renseignée.</p>'}</div><div class="fp-pied"><button type="button" class="fp-retour">← Retour</button></div>`;
+  panneau.innerHTML =
+    `<div class="fp-tete"><button type="button" class="fp-fermer" aria-label="Fermer">✕</button>` +
+    `<h2>${esc(nom || 'Fiche liée')}</h2><span class="niv" style="background:#6b7785;color:#fff">` +
+    `${esc(joli(t))}</span></div>
+    <div class="fp-corps">${l.length ? lignes(l) : '<p class="vide">Aucune information renseignée.</p>'}</div>` +
+    `<div class="fp-pied"><button type="button" class="fp-retour">← Retour</button></div>`;
   panneau.classList.add('ouvert');
   panneau.setAttribute('aria-hidden', 'false');
 }

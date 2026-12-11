@@ -47,7 +47,9 @@ function dessinerBarre() {
     .filter(x => x.on)
     .map(
       x =>
-        `<button type="button" class="bb" data-b="${x.id}" data-aide="${esc(x.ti)}" aria-label="${esc(x.ti)}"${POPS_BARRE.includes(x.id) ? ` aria-pressed="${barre.querySelector('#pop-' + x.id).classList.contains('ouvert')}"` : ''}>${x.txt ? esc(x.txt) : ICONES_BARRE[x.id]}</button>`
+        `<button type="button" class="bb" data-b="${x.id}" data-aide="${esc(x.ti)}" aria-label="` +
+        `${esc(x.ti)}"${POPS_BARRE.includes(x.id) ? ` aria-pressed="${barre.querySelector('#pop-' + x.id).classList.contains('ouvert')}"` : ''}>` +
+        `${x.txt ? esc(x.txt) : ICONES_BARRE[x.id]}</button>`
     )
     .join('');
   if (leg && pop && leg.parentNode !== pop) pop.appendChild(leg);
@@ -126,7 +128,8 @@ const creerCommune = () => {
             ? liste
                 .map(
                   (c, i) =>
-                    `<button type="button" data-i="${i}">${esc(c.nom)} <small>${esc((c.departement && c.departement.nom) || '')} ${esc((c.codesPostaux || [])[0] || '')}</small></button>`
+                    `<button type="button" data-i="${i}">${esc(c.nom)} <small>${esc((c.departement && c.departement.nom) || '')} ` +
+                    `${esc((c.codesPostaux || [])[0] || '')}</small></button>`
                 )
                 .join('')
             : '<p class="vide" style="margin:6px">Aucune commune trouvée.</p>';
@@ -228,10 +231,18 @@ const haut = L.control({ position: 'topleft' });
 haut.onAdd = () => {
   const d = L.DomUtil.create('div', '');
   d.id = 'support'; // les panneaux sont construits par dessinerEncarts() ; en attendant, tous les éléments sont rangés dans la réserve cachée
-  d.innerHTML = `<div id="reserve" hidden><div id="commune-zone"></div><div id="b-q" class="b-q"><input type="search" id="q" placeholder="Rechercher un nom…" aria-label="Rechercher un point"><div id="q-sug" class="sug" role="listbox" style="display:none"></div></div><div id="filtres"></div><div class="count" id="count"></div>
-    <div id="b-liste"><button class="link" id="liste-btn" type="button" aria-expanded="false">Afficher la liste des points</button><div id="liste" style="display:none"></div></div>
-    <button class="link" id="prog-btn" type="button">📊 Suivi</button><button class="link" id="iti-btn" type="button">🧭 Préparer un itinéraire</button>
-    <div class="legend" id="legende"></div></div><div id="cfg-secours" class="panel"></div>`;
+  d.innerHTML =
+    `<div id="reserve" hidden><div id="commune-zone"></div><div id="b-q" class="b-q">` +
+    `<input type="search" id="q" placeholder="Rechercher un nom…" aria-label="Rechercher un point">` +
+    `<div id="q-sug" class="sug" role="listbox" style="display:none"></div>` +
+    `</div><div id="filtres"></div><div class="count" id="count"></div>
+    <div id="b-liste">` +
+    `<button class="link" id="liste-btn" type="button" aria-expanded="false">Afficher la liste des points</button>` +
+    `<div id="liste" style="display:none"></div></div>
+    <button class="link" id="prog-btn" type="button">📊 Suivi</button>` +
+    `<button class="link" id="iti-btn" type="button">🧭 Préparer un itinéraire</button>
+    <div class="legend" id="legende">` +
+    `</div></div><div id="cfg-secours" class="panel"></div>`;
   L.DomEvent.disableClickPropagation(d);
   L.DomEvent.disableScrollPropagation(d);
   d.querySelector('#q').addEventListener('input', e => {
@@ -438,10 +449,12 @@ function symboleLegende(c) {
   const p = c.pulse,
     k = c.coin; // seule la pastille dans le coin est reprise ; la bulle de texte n'apparaît pas dans la légende
   const pu = p
-    ? `<span class="pulse" style="--bc:${p.couleur};left:2px;width:${e.taille}px;height:${e.taille}px;animation-duration:${{ lent: 2.6, normal: 1.6, rapide: 0.9 }[p.rythme] || 1.6}s"></span>`
+    ? `<span class="pulse" style="--bc:${p.couleur};left:2px;width:${e.taille}px;height:` +
+      `${e.taille}px;animation-duration:${{ lent: 2.6, normal: 1.6, rapide: 0.9 }[p.rythme] || 1.6}s"></span>`
     : '';
   const co = k
-    ? `<span class="bul coin leg-coin" style="${k.nf ? `background:none;border:0;box-shadow:none;color:${k.couleur}` : `background:${k.couleur};color:${sombre(k.couleur) ? '#161616' : '#fff'};border-radius:${{ carre: '0', arrondi: '6px', rond: '999px' }[k.f] || '0'}`}">${k.src === 'col' ? '…' : esc(k.e || '')}</span>`
+    ? `<span class="bul coin leg-coin" style="${k.nf ? `background:none;border:0;box-shadow:none;color:${k.couleur}` : `background:${k.couleur};color:${sombre(k.couleur) ? '#161616' : '#fff'};border-radius:` + `${{ carre: '0', arrondi: '6px', rond: '999px' }[k.f] || '0'}`}">` +
+      `${k.src === 'col' ? '…' : esc(k.e || '')}</span>`
     : '';
   return `<span class="leg-sym">${pu}${sym}${co}</span>`;
 }
@@ -721,7 +734,10 @@ function dessinerEncarts() {
     if (en.titre) {
       const t = document.createElement(bouton ? 'button' : 'div');
       t.className = 'enc-t';
-      t.style.cssText = `font-weight:${cfg.disposition.tGras ? 700 : 400};font-style:${cfg.disposition.tItal ? 'italic' : 'normal'}${cfg.disposition.tTaille ? ';font-size:' + cfg.disposition.tTaille + 'px' : ''}${cfg.disposition.tCoul ? ';color:' + cfg.disposition.tCoul : ''}`;
+      t.style.cssText =
+        `font-weight:${cfg.disposition.tGras ? 700 : 400};font-style:${cfg.disposition.tItal ? 'italic' : 'normal'}` +
+        (cfg.disposition.tTaille ? ';font-size:' + cfg.disposition.tTaille + 'px' : '') +
+        (cfg.disposition.tCoul ? ';color:' + cfg.disposition.tCoul : '');
       if (estAction(en)) {
         // un seul bouton d'action dans le panneau : le bouton du panneau le déclenche directement
         t.type = 'button';
@@ -768,7 +784,9 @@ function dessinerEncarts() {
         (dp.pos[0] === 'b' ? ' vers-haut' : '') +
         (dp.sens === 'v' ? ' cote' : '') +
         (['hd', 'bd'].includes(dp.pos) ? ' ar' : '');
-      p.style.cssText = `background:${en.fondc || 'var(--paper)'};width:${bord ? `min(${en.larg || 360}px,100%)` : (en.larg || 320) + 'px'}${en.haut ? `;height:${en.haut}px${bord ? ';bottom:auto' : ''}` : ''}`;
+      p.style.cssText =
+        `background:${en.fondc || 'var(--paper)'};width:${bord ? `min(${en.larg || 360}px,100%)` : (en.larg || 320) + 'px'}` +
+        (en.haut ? `;height:${en.haut}px${bord ? ';bottom:auto' : ''}` : '');
       // Ces boutons ouvrent leur propre volet
       p.addEventListener('click', e => {
         if (e.target.closest && e.target.closest('#prog-btn, #iti-btn')) ouvrirEnc(null);
@@ -967,7 +985,12 @@ function barreTri() {
           .concat(c ? [c] : [])
       )
     ];
-  return `<div class="liste-tri"><label>Trier par <select data-tri="c" aria-label="Trier par">${liste.map(k => `<option value="${esc(k)}"${k === c ? ' selected' : ''}>${esc(k ? libel(k) : libNom())}</option>`).join('')}</select></label><button type="button" data-tri="d" title="Inverser l’ordre" aria-label="Inverser l’ordre (actuellement ${d === 'desc' ? 'décroissant' : 'croissant'})">${d === 'desc' ? '↓' : '↑'}</button></div>`;
+  return (
+    `<div class="liste-tri"><label>Trier par <select data-tri="c" aria-label="Trier par">` +
+    `${liste.map(k => `<option value="${esc(k)}"${k === c ? ' selected' : ''}>${esc(k ? libel(k) : libNom())}</option>`).join('')}</select>` +
+    `</label><button type="button" data-tri="d" title="Inverser l’ordre" aria-label="Inverser l’ordre (actuellement ` +
+    `${d === 'desc' ? 'décroissant' : 'croissant'})">${d === 'desc' ? '↓' : '↑'}</button></div>`
+  );
 }
 function majListe() {
   if (!listeOuverte) return;
@@ -983,7 +1006,8 @@ function majListe() {
           )
           .join('') +
         (tous.length > l.length
-          ? `<p class="vide" style="margin:8px">Seuls les ${l.length} premiers points sur ${tous.length} sont listés : affinez avec les filtres ou la recherche.</p>`
+          ? `<p class="vide" style="margin:8px">Seuls les ${l.length} premiers points sur ` +
+            `${tous.length} sont listés : affinez avec les filtres ou la recherche.</p>`
           : '')
       : '<p class="vide" style="margin:8px">Aucun point.</p>');
 }
@@ -1014,19 +1038,44 @@ function filtreHtml(f) {
     sl = new Set(filtreSel[c] || []);
   if (f.type === 'oui' && f.bouton) {
     const on = sl.size > 0;
-    return `<button type="button" class="flt-btn${on ? ' on' : ''}" data-c="${esc(c)}" data-nom="${esc(nom)}" aria-pressed="${on}"${fs(f)}>${on ? '✓ ' : ''}${esc(nom)}</button>`;
+    return (
+      `<button type="button" class="flt-btn${on ? ' on' : ''}" data-c="${esc(c)}" data-nom="` +
+      `${esc(nom)}" aria-pressed="${on}"${fs(f)}>${on ? '✓ ' : ''}${esc(nom)}</button>`
+    );
   }
   if (f.type === 'oui')
     return `<label class="flt"${fs(f)}><input type="checkbox" data-c="${esc(c)}" data-t="oui"${sl.size ? ' checked' : ''}> ${esc(nom)}</label>`;
   if (f.type === 'curseur') {
     const pos = sl.has('__oui__') ? 1 : sl.has('__non__') ? 2 : 0;
-    return `<label class="flt"${fs(f)}>${esc(nom)}<span class="cur"><input type="range" min="0" max="2" step="1" value="${pos}" data-c="${esc(c)}" data-t="curseur" aria-label="${esc(nom)} : tous, oui ou non"><span class="cur-l">${['Tous', 'Oui', 'Non'].map((t, i) => `<span${i === pos ? ' class="on"' : ''}>${t}</span>`).join('')}</span></span></label>`;
+    return (
+      `<label class="flt"${fs(f)}>${esc(nom)}<span class="cur"><input type="range" min="0" max="2" step="1" value="` +
+      `${pos}" data-c="${esc(c)}" data-t="curseur" aria-label="${esc(nom)} : tous, oui ou non">` +
+      `<span class="cur-l">${['Tous', 'Oui', 'Non'].map((t, i) => `<span${i === pos ? ' class="on"' : ''}>${t}</span>`).join('')}</span></span></label>`
+    );
   }
   const vals = valsDe(c);
   if (f.type === 'unique')
-    return `<label class="flt"${fs(f)}>${esc(nom)}<select data-c="${esc(c)}" data-t="unique">${f.tous !== false ? `<option value="">${esc(f.tousTxt || 'Tous')}</option>` : ''}${vals.map(v => `<option${sl.has(v) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+    return (
+      `<label class="flt"${fs(f)}>${esc(nom)}<select data-c="${esc(c)}" data-t="unique">` +
+      (f.tous !== false ? `<option value="">${esc(f.tousTxt || 'Tous')}</option>` : '') +
+      `${vals.map(v => `<option${sl.has(v) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`
+    );
   const ouv = etatFiltres.has(c) ? etatFiltres.get(c) : opt('filtres_sous_ouvert', false) === true;
-  return `<details class="flt-d${f.menu ? ' menu' : ''}" data-c="${esc(c)}"${ouv ? ' open' : ''}><summary${fs(f)}>${esc(titreMulti(f, [...sl]))}</summary><div class="liste">${f.menu ? '<input type="search" class="flt-rech" placeholder="Rechercher…" aria-label="Rechercher dans la liste">' + (f.bt ? '<button type="button" class="flt-eff" data-c="' + esc(c) + '" data-tout="1">Tous</button><button type="button" class="flt-eff" data-c="' + esc(c) + '">Aucun</button>' : '') : ''}${vals.map(v => `<label><input type="checkbox" data-c="${esc(c)}" value="${esc(v)}"${sl.has(v) ? ' checked' : ''}> ${esc(v)}</label>`).join('')}</div></details>`;
+  return (
+    `<details class="flt-d${f.menu ? ' menu' : ''}" data-c="${esc(c)}"${ouv ? ' open' : ''}>` +
+    `<summary${fs(f)}>${esc(titreMulti(f, [...sl]))}</summary><div class="liste">` +
+    (f.menu
+      ? '<input type="search" class="flt-rech" placeholder="Rechercher…" aria-label="Rechercher dans la liste">' +
+        (f.bt
+          ? '<button type="button" class="flt-eff" data-c="' +
+            esc(c) +
+            '" data-tout="1">Tous</button><button type="button" class="flt-eff" data-c="' +
+            esc(c) +
+            '">Aucun</button>'
+          : '')
+      : '') +
+    `${vals.map(v => `<label><input type="checkbox" data-c="${esc(c)}" value="${esc(v)}"${sl.has(v) ? ' checked' : ''}> ${esc(v)}</label>`).join('')}</div></details>`
+  );
 }
 const valsDe = c =>
   ordreValeurs(
@@ -1158,11 +1207,14 @@ function icone(d, sel) {
     apres = '';
   if (pulseSel) avant = `<span class="pulse" style="--bc:${couleurSel};width:${t}px;height:${t}px"></span>`;
   if (p)
-    avant += `<span class="pulse" style="--bc:${p.couleur};width:${t}px;height:${t}px;animation-duration:${{ lent: 2.6, normal: 1.6, rapide: 0.9 }[p.rythme] || 1.6}s"></span>`;
+    avant +=
+      `<span class="pulse" style="--bc:${p.couleur};width:${t}px;height:${t}px;animation-duration:` +
+      `${{ lent: 2.6, normal: 1.6, rapide: 0.9 }[p.rythme] || 1.6}s"></span>`;
   if (b) {
     const fond = b.nf
       ? `background:none;border:0;box-shadow:none;color:${b.couleur};text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff`
-      : `background:${b.couleur};color:${sombre(b.couleur) ? '#161616' : '#fff'};border-radius:${{ carre: '0', arrondi: '6px', rond: '999px' }[b.f] || '0'}`;
+      : `background:${b.couleur};color:${sombre(b.couleur) ? '#161616' : '#fff'};border-radius:` +
+        `${{ carre: '0', arrondi: '6px', rond: '999px' }[b.f] || '0'}`;
     if (b.t === 'coin') apres = `<span class="bul coin" style="${fond}">${esc(b.txt)}</span>`;
   }
   return L.divIcon({
@@ -1172,7 +1224,10 @@ function icone(d, sel) {
     popupAnchor: g ? [0, -Math.round(t * 1.25)] : [0, -t / 2],
     html:
       avant +
-      `<div class="pin f-${s.forme}${contour ? ' sel' : ''}${sombre(s.couleur) ? ' sombre' : ''}" style="--sel:${couleurSel};background:${s.couleur};${s.forme !== 'triangle' ? `border:${s.borde}px solid ${s.bordc};` : ''}width:${t}px;height:${t}px;font-size:${c.length > 2 ? 10 : Math.round(t * 0.5)}px"><span>${esc(c)}</span></div>` +
+      `<div class="pin f-${s.forme}${contour ? ' sel' : ''}${sombre(s.couleur) ? ' sombre' : ''}" style="--sel:` +
+      `${couleurSel};background:${s.couleur};${s.forme !== 'triangle' ? `border:${s.borde}px solid ${s.bordc};` : ''}width:` +
+      `${t}px;height:${t}px;font-size:${c.length > 2 ? 10 : Math.round(t * 0.5)}px">` +
+      `<span>${esc(c)}</span></div>` +
       apres
   });
 }
