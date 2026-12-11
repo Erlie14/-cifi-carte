@@ -1,6 +1,6 @@
 # CIFI – Widget carte pour Grist numérique
 
-Widget personnalisé (Leaflet) qui affiche sur une carte les établissements d'une table Grist, colorés selon leur niveau de risque, avec des fiches pliables. La carte se met à jour automatiquement quand la table change.
+Widget personnalisé (Leaflet) qui affiche sur une carte les points d'une table Grist (établissements, sites…), avec des règles de couleur et de forme, des filtres, des fiches pliables, un volet de suivi et la préparation d'itinéraires. La carte se met à jour automatiquement quand la table change.
 
 Le dossier ne contient **aucune donnée** : uniquement des fichiers statiques (HTML, JavaScript, CSS). Les données restent dans Grist.
 
@@ -11,7 +11,9 @@ Le dossier ne contient **aucune donnée** : uniquement des fichiers statiques (H
 ### Contenu du dossier
 ```
 cifi-carte/
-├── index.html               ← le widget
+├── index.html               ← le widget (page d'entrée)
+├── css/carte.css            ← styles du widget
+├── js/                      ← code du widget (8 fichiers, voir partie 3)
 ├── lib/                     ← bibliothèques Leaflet (à remplir, étape 1)
 ├── telecharger-libs.ps1     ← script Windows
 ├── telecharger-libs.sh      ← script Linux / Mac
@@ -35,11 +37,11 @@ Déposez tout le dossier `cifi-carte` sur un espace qui sert des pages web stati
 - **HTTPS obligatoire.**
 - **Affichage dans un cadre autorisé** : Grist affiche le widget dans un iframe. Le serveur ne doit pas envoyer `X-Frame-Options: DENY`, ni une directive CSP `frame-ancestors` qui exclurait `https://grist.numerique.gouv.fr`.
 - **Accès sans authentification** depuis le navigateur des utilisateurs (le widget est chargé par leur navigateur).
-- **Fonds de carte** : les utilisateurs doivent pouvoir joindre `https://data.geopf.fr` (Géoplateforme IGN). Pour une étanchéité totale, remplacez les adresses dans la section « Fonds de carte » de `index.html` par vos propres tuiles.
+- **Services externes** : les utilisateurs doivent pouvoir joindre `https://data.geopf.fr` (Géoplateforme IGN : fonds de carte, recherche d'adresse, calcul d'itinéraire) et `https://geo.api.gouv.fr` (recherche de commune). Ce sont les seuls serveurs auxquels le widget envoie des requêtes (liste `HOTES_OK` dans `js/01-base.js`). Pour utiliser vos propres tuiles, modifiez `geopf` et `fonds` au début de `js/01-base.js`.
 - **Adresse de Grist** : `index.html` charge `https://grist.numerique.gouv.fr/grist-plugin-api.js`. Si une autre instance est utilisée, modifiez cette ligne.
 
 ### Mise à jour
-Pour modifier le widget, remplacez simplement `index.html` sur le serveur. Les utilisateurs verront la nouvelle version en rechargeant la page Grist (Ctrl+F5 si besoin).
+Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les utilisateurs verront la nouvelle version en rechargeant la page Grist (Ctrl+F5 si besoin). Le numéro de version s'affiche en haut du volet « Configurer le widget ».
 
 ---
 
@@ -70,9 +72,37 @@ Pour modifier le widget, remplacez simplement `index.html` sur le serveur. Les u
 
 ---
 
-## Partie 3 – Pour la personne qui modifie `index.html`
+## Partie 3 – Pour la personne qui modifie ou relit le code
 
-Avant de publier une nouvelle version, lancez les vérifications automatiques (Node 18 ou plus récent, aucune installation nécessaire) :
+### Organisation du code
+Le widget est une page statique, sans étape de compilation. `index.html` charge les bibliothèques de `lib/`, puis `css/carte.css` et les scripts de `js/` **dans l'ordre** ; ces scripts partagent les mêmes variables globales.
+
+| Fichier | Contenu |
+|---|---|
+| `js/01-base.js` | Constantes et version, fonds de carte, outils (échappement HTML `esc`, liste blanche des serveurs `urlSure`), lecture et normalisation de la configuration (fonctions `n…` : `norm`, `nRegle`, `nEncart`…), état global, règles d'affichage des points |
+| `js/02-carte.js` | Carte Leaflet, regroupement des points, barre de boutons, panneaux, recherche, filtres, liste des points, légende |
+| `js/03-fiches.js` | Popup et fiche complète d'un point, tableaux liés, formats et styles repris de Grist |
+| `js/04-grist.js` | Lien avec Grist : `grist.ready`, lecture des tables et des libellés, construction des marqueurs (`construire`) |
+| `js/05-interface.js` | Suggestions de recherche, aides au survol, bande d'informations |
+| `js/06-suivi.js` | Volet « Suivi » (barres d'avancement) |
+| `js/07-itineraire.js` | Itinéraire : étapes, géocodage, optimisation de l'ordre, calcul du trajet, export PDF |
+| `js/08-configuration.js` | Volet « Configurer le widget » et enregistrement des réglages dans les options du widget |
+
+Points d'attention pour la relecture :
+- **Sécurité** : tout texte venant des données ou des réglages passe par `esc()` avant d'être inséré dans la page ; les couleurs passent par `hex()` ; une configuration importée est filtrée par `optionsSures()` et `norm()`.
+- **Accès** : le widget demande l'accès complet (`requiredAccess: 'full'`, dans `js/04-grist.js`) pour lire les libellés et formats des colonnes ; il ne lit que les tables choisies dans ses réglages (`tablesLues()`).
+
+### Version
+À chaque nouvelle version, augmentez `VERSION` dans `js/01-base.js` **et** le `?v=` des liens de `index.html` (même numéro), pour que les navigateurs ne gardent pas d'anciens fichiers en cache. Les vérifications automatiques contrôlent que les deux numéros sont égaux.
+
+### Mise en forme
+Le code est mis en forme avec [Prettier](https://prettier.io) (réglages dans `.prettierrc.json`) :
+```
+npx prettier --write "js/*.js" "css/*.css" "tests/*.js"
+```
+
+### Vérifications automatiques
+Avant de publier une nouvelle version, lancez les vérifications (Node 18 ou plus récent, aucune installation nécessaire) :
 ```
 node tests/verifier.js
 ```
