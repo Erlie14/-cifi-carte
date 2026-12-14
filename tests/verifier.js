@@ -571,6 +571,7 @@ console.log('5. Ouverture de la configuration');
       ['barre', T.dessinerBarre]
     ])
       essayer(nom, f);
+    T.setRech('');
     T.setOnglet('points');
     essayer('itinéraire', () => {
       T.iti.depart = { lat: 1, lng: 2 };
@@ -660,6 +661,25 @@ console.log('5. Ouverture de la configuration');
     delete T.filtreSel.Type;
     T.appliquerFiltres();
     ok(raz && raz.hidden === true, 'et disparaît quand aucun filtre n’est actif');
+    T.setRech('lyon');
+    T.appliquerFiltres();
+    ok(raz && raz.hidden === false, 'une recherche par nom fait aussi apparaître « Réinitialiser les filtres »');
+    T.setRech('');
+    T.setZone({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0]
+        ]
+      ]
+    });
+    T.appliquerFiltres();
+    ok(raz && raz.hidden === false, 'une commune choisie aussi');
+    T.setZone(null);
+    T.appliquerFiltres();
     const rg = T.norm({
       regles: [
         { couleur: '#fff" onmouseover="x', forme: 'rond" onclick="x', si: [], bulle: {}, pulse: {}, contenu: {} }
@@ -767,6 +787,43 @@ console.log('5. Ouverture de la configuration');
         T.fmtDate(j12, '[Le] DD') === 'Le 12',
       'formats de date de Grist : jour, mois, année, jour ordinal, nom du jour, texte entre crochets'
     );
+    // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
+    {
+      const av = T.memoFiltres(false, 'W'),
+        cfgAv = JSON.stringify([T.cfg.entetes.popup.sous, T.cfg.popup]);
+      T.stylesT.W = {
+        Alerte: { wo: { textColor: '#E00000', fontBold: true }, regles: [] },
+        Etat: { wo: { rulesOptions: [{ textColor: '#FF0000' }] }, regles: ['gristHelper_ConditionalRule'] }
+      };
+      T.cfg.entetes.popup.sous = ['Alerte'];
+      T.cfg.popup = [{ c: 'Etat' }];
+      T.setOpts({ style_grist: true });
+      const dW = {
+        id: 9,
+        nom: 'X',
+        vals: { Alerte: 'Attention <b>', Etat: 'Fermé', gristHelper_ConditionalRule: true },
+        style: { couleur: '#000091', regles: [], cat: -1 }
+      };
+      const hW = T.fichier(dW);
+      ok(
+        /<div class="sous"><span style="color:#E00000;font-weight:700">Attention &lt;b&gt;<\/span><\/div>/.test(hW),
+        'en-tête du popup : la couleur et le gras de la colonne dans Grist sont repris (texte toujours échappé)'
+      );
+      ok(
+        /<span style="color:#FF0000">Fermé<\/span>/.test(hW),
+        'une règle de style conditionnel de Grist colore la valeur'
+      );
+      T.setOpts({});
+      ok(
+        !/E00000|FF0000/.test(T.fichier(dW)),
+        'case « Reprendre le style de Grist » décochée : aucune couleur de Grist'
+      );
+      const [sv, pv] = JSON.parse(cfgAv);
+      T.cfg.entetes.popup.sous = sv;
+      T.cfg.popup = pv;
+      delete T.stylesT.W;
+      T.memoFiltres(...av);
+    }
     // Filtres gardés quand on quitte la page Grist puis qu'on y revient
     globalThis.__stockage = new Map();
     const avant = T.memoFiltres(true, 'T');

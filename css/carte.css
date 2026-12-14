@@ -1955,6 +1955,16 @@ button.enc-t {
   border: 1px solid var(--line);
   border-radius: 0;
 }
+.q-aide {
+  flex-basis: 100%;
+  margin-top: -2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.q-aide[hidden] {
+  display: none;
+}
 .sug {
   flex-basis: 100%;
   border: 1px solid var(--line);

@@ -41,16 +41,22 @@ const etiquette = d =>
 function enteteDe(d, k) {
   const h = cfg.entetes[k],
     tc = h.titre ? fmt(h.titre, d.vals[h.titre]) : null,
-    sous =
-      h.sous
-        .map(c => (c ? fmt(c, d.vals[c]) : null))
-        .filter(v => v !== null && v !== undefined && String(v).trim() !== '')
-        .join(' · ') || null;
+    sousL = h.sous
+      .map(c => [c, c ? fmt(c, d.vals[c]) : null])
+      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== ''),
+    sous = sousL.map(([, v]) => v).join(' · ') || null;
+  // texte de l'en-tête avec le style de sa colonne dans Grist (couleur, gras…), si l'option est cochée
+  const styleCol = (c, txt) => {
+    const st = c && gsOn() ? cssG(styleGrist(tid, c, d.vals[c], d.vals)) : '';
+    return st ? `<span style="${st}">${esc(txt)}</span>` : esc(txt);
+  };
   const fond = h.fond === 'point' ? d.style.couleur : h.fond === 'perso' ? h.fondc : '',
     txt = h.txtc || (fond ? (sombre(fond) ? '#161616' : '#fff') : '');
   return {
     titre: tc || d.nom || 'Sans nom',
     sous,
+    titreH: tc ? styleCol(h.titre, tc) : esc(d.nom || 'Sans nom'),
+    sousH: sousL.map(([c, v]) => styleCol(c, v)).join(' · '),
     etiq: h.etiq ? etiquette(d) : '',
     st:
       (opt('lisere', true) === false ? 'border-left:0;' : '') +
@@ -94,7 +100,7 @@ function fichier(d) {
     .join(' ');
   return (
     `<div class="fiche" style="--niv:${d.style.couleur}"><header style="${e.st}">` +
-    `<h3 style="${e.ts}">${esc(e.titre)}</h3>${e.sous ? `<div class="sous">${esc(e.sous)}</div>` : ''}` +
+    `<h3 style="${e.ts}">${e.titreH}</h3>${e.sous ? `<div class="sous">${e.sousH}</div>` : ''}` +
     `${e.etiq}</header>
     <div class="corps">` +
     `${cfg.popup.length ? (R => lignes(champsDe(R.cols, d.vals), 0, R.ps))(stylerCols(cfg.popup, 'p')) : '<p style="padding:10px 14px;margin:0;color:var(--muted);font-size:13px">Choisissez les colonnes du popup dans « Configurer le widget ».</p>'}</div>
@@ -410,7 +416,7 @@ function ouvrirFiche(id, focus = true) {
   panneau.style.setProperty('--niv', d.style.couleur);
   panneau.innerHTML =
     `<div class="fp-tete" style="${eh.st}"><button type="button" class="fp-fermer" aria-label="Fermer la fiche">✕</button>` +
-    `<h2 style="${eh.ts}">${esc(eh.titre)}</h2>${eh.sous ? `<div class="sous">${esc(eh.sous)}</div>` : ''}` +
+    `<h2 style="${eh.ts}">${eh.titreH}</h2>${eh.sous ? `<div class="sous">${eh.sousH}</div>` : ''}` +
     `${eh.etiq}</div>
     <div class="fp-corps">` +
     `${corpsFiche(d)}</div>${opt('fiche_iti', true) !== false ? '<div class="fp-pied"><button type="button" class="fp-iti">＋ Ajouter à l’itinéraire</button></div>' : ''}`;
