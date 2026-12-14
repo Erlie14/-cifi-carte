@@ -22,7 +22,7 @@ cifi-carte/
 ```
 
 ### Étape 1 – Le dossier `lib`
-`lib/` contient déjà Leaflet 1.9.4, Leaflet.markercluster 1.5.3 (3 fichiers CSS, 2 fichiers JS, un sous-dossier `images/`) Il n'y a rien à télécharger. L'API Grist (`grist-plugin-api.js`) est chargée depuis le serveur Grist lui-même.
+`lib/` contient déjà Leaflet 1.9.4, Leaflet.markercluster 1.5.3 (3 fichiers CSS, 2 fichiers JS, un sous-dossier `images/`) et une copie de secours de `grist-plugin-api.js`, utilisée quand le serveur Grist ne répond pas ou que le réseau le bloque. Il n'y a rien à télécharger.
 
 ### Étape 2 – Publier le dossier en HTTPS
 Déposez tout le dossier `cifi-carte` sur un espace qui sert des pages web statiques (serveur interne, forge avec pages web, GitHub Pages…). Notez l'adresse finale, par exemple :
