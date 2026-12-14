@@ -1306,7 +1306,7 @@ function blocIti() {
     <p class="vide note">Colonnes écrites sous le nom de chaque point dans les exports, sur une ligne séparées par « · ». Exemple : identifiant et adresse.</p>
     ` +
     `${optCase('iti_risque', 'Afficher l’étiquette de la règle d’affichage')}${blocListe('i')}</section>
-    ${blocEnrMission()}
+    ${blocEnrIti()}
     <section>` +
     `<details><summary>Avancé : service de calcul d’itinéraire</summary><label>Adresse du service de calcul d’itinéraire <input type="text" data-o="iti_url" value="` +
     `${esc(opt('iti_url', 'https://data.geopf.fr/navigation/itineraire'))}">` +
@@ -1315,8 +1315,8 @@ function blocIti() {
     `${esc(opt('iti_resource', 'bdtopo-osrm'))}"></label></details></section>`
   );
 }
-// Enregistrement des missions validées : une ligne par établissement dans la table choisie
-function blocEnrMission() {
+// Enregistrement des itinéraires programmés : une ligne par point dans la table choisie
+function blocEnrIti() {
   const tn = opt('iti_enr_table', ''),
     cT = tn ? colsDe(tn) : [],
     selT = (o, vide) =>
@@ -1327,22 +1327,22 @@ function blocEnrMission() {
         vide
       );
   return (
-    `<section><h3>Enregistrer les missions validées</h3>
-    <p class="vide note">À chaque clic sur « Valider », une ligne par établissement de l’itinéraire est ajoutée dans la table choisie. ` +
-    `Ajoutez-y vous-même dans Grist les colonnes à remplir au retour (ex. case « Vu »). Les personnes sans droit de modification du document voient un message « mission non enregistrée ».</p>
+    `<section><h3>Enregistrer les itinéraires programmés</h3>
+    <p class="vide note">À chaque clic sur « Valider », une ligne par point de l’itinéraire est ajoutée dans la table choisie. ` +
+    `Ajoutez-y vous-même dans Grist les colonnes à remplir au retour (ex. case « Vu »). Les personnes sans droit de modification du document voient un message « itinéraire non enregistré ».</p>
     ` +
     lig(
       'Table',
-      selectHtml('data-o="iti_enr_table" aria-label="Table des missions"', tabsOpt(), tn, 'Ne pas enregistrer'),
+      selectHtml('data-o="iti_enr_table" aria-label="Table des itinéraires"', tabsOpt(), tn, 'Ne pas enregistrer'),
       ' rg-lgl'
     ) +
     (tn
       ? lig('Colonne à remplir', selT('iti_enr_siret', 'Choisir…'), ' rg-lgl') +
         lig('avec la valeur de', selCol('data-o="iti_enr_src"', opt('iti_enr_src', ''), 'Nom du point'), ' rg-lgl') +
-        `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne de l’établissement y est reliée directement.</p>` +
+        `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne du point y est reliée directement.</p>` +
         lig('Date de validation', selT('iti_enr_date', 'Ne pas remplir'), ' rg-lgl') +
         lig('Numéro d’étape', selT('iti_enr_ordre', 'Ne pas remplir'), ' rg-lgl') +
-        `<p class="vide note">Toutes les lignes d’une même validation reçoivent la même date et heure : une formule Grist peut s’en servir pour numéroter la mission.</p>`
+        `<p class="vide note">Toutes les lignes d’une même validation reçoivent la même date et heure : une formule Grist peut s’en servir pour numéroter l’itinéraire.</p>`
       : '') +
     `</section>`
   );
@@ -1656,7 +1656,7 @@ function fermerReglages() {
   planifierMessages();
 }
 function bandeau(texte, duree, style = 'urgent') {
-  // petit message d'information sur la carte (refus d'accès, mission enregistrée, etc.)
+  // petit message d'information sur la carte (refus d'accès, itinéraire enregistré, etc.)
   fermerMessage();
   const [fond, coul] = MSG_STYLES[style] || MSG_STYLES.urgent;
   msgEl.style.background = fond;

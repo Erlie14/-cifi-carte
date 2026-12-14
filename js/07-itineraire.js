@@ -540,7 +540,7 @@ function infosEtape(d) {
   );
 }
 function itiFeuille(complete) {
-  // feuille d'export : la mission dans l'ordre (départ, étapes, arrivée), avec le contenu du popup, puis (programmation complète) la fiche de chaque point
+  // feuille d'export : l'itinéraire dans l'ordre (départ, étapes, arrivée), avec le contenu du popup, puis (programmation complète) la fiche de chaque point
   const stops = [];
   if (iti.depart) stops.push({ id: iti.departId, lib: iti.departLib || 'Point choisi sur la carte' });
   iti.ids.forEach(id => stops.push({ id, lib: nomDe(id) }));
@@ -737,7 +737,7 @@ itiPanel.addEventListener('click', e => {
   }
   itiDessiner();
 });
-// À la validation : une ligne par établissement de l'itinéraire dans la table choisie (onglet Itinéraire des réglages).
+// À la validation : une ligne par point de l'itinéraire dans la table choisie (onglet Itinéraire des réglages).
 // C'est la seule écriture du widget dans les données, et seulement dans cette table.
 function valeurDate(tn, c, ms) {
   const t = (typesT[tn] || {})[c] || '',
@@ -753,10 +753,10 @@ async function itiEnregistrer() {
     cols = colsDe(tn);
   if (!tn || !cs) return;
   if (!tablesDispo().includes(tn) || !cols.includes(cs)) {
-    bandeau('Mission non enregistrée : la table ou la colonne choisie dans les réglages n’existe plus.', 9000);
+    bandeau('Itinéraire non enregistré : la table ou la colonne choisie dans les réglages n’existe plus.', 9000);
     return;
   }
-  const ids = [...new Set([iti.departId, ...iti.ids, iti.arriveeId])].filter(id => marqueurs.has(id)); // établissements seulement, pas les adresses
+  const ids = [...new Set([iti.departId, ...iti.ids, iti.arriveeId])].filter(id => marqueurs.has(id)); // points de la carte seulement, pas les adresses
   if (!ids.length) return;
   const t = (typesT[tn] || {})[cs] || '',
     val = id => {
@@ -772,10 +772,10 @@ async function itiEnregistrer() {
   if (co && cols.includes(co)) champs[co] = ids.map((_, k) => k + 1);
   try {
     await grist.docApi.applyUserActions([['BulkAddRecord', tn, ids.map(() => null), champs]]);
-    bandeau(`Mission enregistrée : ${ids.length} établissement(s) ajouté(s) dans « ${joli(tn)} ».`, 6000, 'info');
+    bandeau(`Itinéraire enregistré : ${ids.length} point(s) ajouté(s) dans « ${joli(tn)} ».`, 6000, 'info');
   } catch (e) {
     bandeau(
-      `Mission non enregistrée dans « ${joli(tn)} » : ${(e && e.message) || e}. Vérifiez que vous avez le droit de modifier le document.`,
+      `Itinéraire non enregistré dans « ${joli(tn)} » : ${(e && e.message) || e}. Vérifiez que vous avez le droit de modifier le document.`,
       12000
     );
   }
