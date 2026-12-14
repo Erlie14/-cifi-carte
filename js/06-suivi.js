@@ -32,7 +32,7 @@ const warnInd = x => !x.tab || !x.cn || !x.cv;
 const formatPct = (tn, c) => (((stylesT[tn] || {})[c] || {}).wo || {}).numMode === 'percent'; // la colonne est-elle au format « Pourcentage » dans Grist ?
 const progFerme = new Set(); // indicateurs repliés par la personne
 let progVue = ''; // vue affichée : les indicateurs portant ce nom de vue (les indicateurs sans vue sont dans toutes)
-function progBarres(I, P) {
+function progBarres(I, P, lien = P.lien) {
   // une barre par ligne de la table choisie ; les calculs sont faits dans Grist, et le format de la colonne décide de l'affichage
   const tT = I.tab;
   if (!refTabs[tT])
@@ -85,13 +85,12 @@ function progBarres(I, P) {
                 : p + ' %'
               : nb(v);
     const barre = `<div class="prog-b"${rst ? ` style="background:${vide}"` : ''}><i style="width:${w}%;background:${coul(v)}"></i></div>`;
-    const L = cfg.prog.lien,
-      filtre =
-        L && I.grp
-          ? `<button type="button" class="prog-f${cfg.prog.lienPos === 'd' ? ' d' : ''}` +
-            `${progFocus && progFocus.c === I.grp && progFocus.v === o.nom ? ' on' : ''}" data-g="` +
-            `${esc(o.nom)}">${esc(L)}</button>`
-          : '';
+    const filtre =
+      lien && I.grp
+        ? `<button type="button" class="prog-f${cfg.prog.lienPos === 'd' ? ' d' : ''}` +
+          `${progFocus && progFocus.c === I.grp && progFocus.v === o.nom ? ' on' : ''}" data-g="` +
+          `${esc(o.nom)}">${esc(lien)}</button>`
+        : '';
     return `<div class="prog-l" data-g="${esc(o.nom)}"><div class="prog-t"><span>${esc(o.nom)}</span><span>${t}</span></div>${barre}${filtre}</div>`;
   };
   const rows = lignes
@@ -125,7 +124,7 @@ function progBarres(I, P) {
 const progPages = () => {
   let k = 0;
   return cfg.prog.pages
-    .map(g => ({ nom: g.nom, ks: g.elts.map(() => k++).filter(j => !warnInd(cfg.prog.inds[j])) }))
+    .map(g => ({ nom: g.nom, lien: g.lien, ks: g.elts.map(() => k++).filter(j => !warnInd(cfg.prog.inds[j])) }))
     .filter(g => g.ks.length);
 };
 function progDessiner() {
@@ -142,10 +141,11 @@ function progDessiner() {
       '<div class="fp-corps"><p class="vide">Aucun élément complet. Ouvrez « Configurer le widget », onglet Suivi, ajoutez une page puis un élément, et choisissez la table et les colonnes.</p></div>';
     return;
   }
-  const vis = pgs.find(g => g.nom === vue).ks,
+  const page = pgs.find(g => g.nom === vue),
+    vis = page.ks,
     blocs = {};
   vis.forEach(k => {
-    blocs[k] = progBarres(P.inds[k], P);
+    blocs[k] = progBarres(P.inds[k], P, (page.lien || '').trim() || P.lien); // texte du lien de la page, sinon le texte général
   });
   const niv =
     pgs.length > 1
