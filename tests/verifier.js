@@ -891,6 +891,27 @@ console.log('5. Ouverture de la configuration');
       else T.filtreSel.Ville = av;
       delete T.refTabs.Real;
     }
+    // Suivi : ce qui s'écrit sur chaque ligne dépend des légendes remplies
+    {
+      T.refTabs.Pct = new Map([[1, { id: 1, Nom: 'Équipe A', Taux: 0.57 }]]);
+      T.stylesT.Pct = { Taux: { wo: { numMode: 'percent' }, regles: [] } };
+      const ecrit = (libOk, libReste, reste = true) => {
+        const I = T.norm({
+          prog: { pages: [{ nom: 'P', elts: [{ tab: 'Pct', cn: 'Nom', cv: 'Taux', reste, libOk, libReste }] }] }
+        }).prog.pages[0].elts[0];
+        return (T.progBarres(I, { lien: '' }).html.match(/<span>Équipe A<\/span><span>([^<]*)<\/span>/) || [])[1];
+      };
+      ok(
+        ecrit('atteints', 'restants') === '57 % atteints · 43 % restants' &&
+          ecrit('atteints', '') === '57 % atteints' &&
+          ecrit('', 'restants') === '43 % restants' &&
+          ecrit('', '') === '57 %' &&
+          ecrit('atteints', 'restants', false) === '57 %',
+        'Suivi : chaque légende remplie ajoute sa part sur la ligne ; sans légende, le résultat seul'
+      );
+      delete T.refTabs.Pct;
+      delete T.stylesT.Pct;
+    }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),

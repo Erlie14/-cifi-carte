@@ -461,8 +461,6 @@ const nInd = i => {
     reste: i.reste === true,
     couleurReste: hex(i.couleurReste) || '#e1000f',
     leg: i.leg !== false,
-    val: ['deux', 'ok', 'reste', 'rien'].includes(i.val) ? i.val : 'deux',
-    etiq: i.etiq === true,
     libOk: String(i.libOk || ''),
     libReste: String(i.libReste || ''),
     paliers: pal

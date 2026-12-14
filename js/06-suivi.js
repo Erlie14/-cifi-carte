@@ -73,26 +73,15 @@ function progBarres(I, P, lien = P.lien) {
           : ([...I.paliers].reverse().find(p => v >= p.de) || I.paliers[0]).couleur,
     rst = pct && I.reste,
     vide = rst ? I.couleurReste : '#e6e8eb';
-  const val = rst ? I.val : I.val === 'rien' ? 'rien' : 'ok',
-    part = (n, lib) => `${n} %${I.etiq && lib ? ' ' + esc(lib) : ''}`; // ce que chaque ligne écrit : les deux parts, une seule, ou rien
   const ligne = o => {
     const v = o.v,
       w = v === null ? 0 : borne(pct ? v : (v / max) * 100, 0, 100),
       p = v === null ? null : Math.round(v);
-    const t =
-      val === 'rien'
-        ? ''
-        : v === null
-          ? '—'
-          : rst
-            ? [val !== 'reste' && part(p, I.libOk), val !== 'ok' && part(100 - p, I.libReste)]
-                .filter(Boolean)
-                .join(' · ')
-            : pct
-              ? I.etiq && I.libOk
-                ? part(p, I.libOk)
-                : p + ' %'
-              : nb(v);
+    // avec la part non atteinte : chaque légende écrite ajoute sa part (« 57 % atteints · 43 % restants ») ; sans légende, le résultat seul
+    const parts = rst
+      ? [I.libOk && `${p} % ${esc(I.libOk)}`, I.libReste && `${100 - p} % ${esc(I.libReste)}`].filter(Boolean)
+      : [];
+    const t = v === null ? '—' : parts.length ? parts.join(' · ') : pct ? p + ' %' : nb(v);
     const barre = `<div class="prog-b"${rst ? ` style="background:${vide}"` : ''}><i style="width:${w}%;background:${coul(v)}"></i></div>`;
     const filtre =
       lien && I.grp

@@ -1032,29 +1032,33 @@ function blocProg() {
             `${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}` +
             `${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
           `<div class="rg-sous">Données</div>
+      <p class="vide note">Chaque ligne de la table devient une barre. Exemple : la ligne « Équipe A » avec 57 % dans la colonne « Avancement » donne une barre « Équipe A » remplie à 57 %.</p>
       <label>Titre de l’élément <input type="text" ` +
             `${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Avancement" style="max-width:260px">` +
             `</label>
-      <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
+      <label>Table des résultats ${selectHtml(`${A} data-f="tab" aria-label="Table des résultats"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
       ` +
             `${
               x.tab
-                ? `<label>Une barre par… ${selectHtml(`${A} data-f="cn" aria-label="Une barre par (colonne)"`, colsT, x.cn, 'Colonne…')}</label>
-      <label>Valeur affichée ` +
+                ? `<label>Nom de chaque barre ${selectHtml(`${A} data-f="cn" aria-label="Nom de chaque barre (colonne)"`, colsT, x.cn, 'Colonne…')}</label>
+      <label>Résultat (longueur de la barre) ` +
                   `${selectHtml(
-                    `${A} data-f="cv" aria-label="Valeur affichée (colonne)"`,
+                    `${A} data-f="cv" aria-label="Résultat (colonne)"`,
                     colsT.filter(([v]) => v !== x.cn),
                     x.cv,
                     'Colonne…'
                   )}</label>
       ` +
                   (x.cv
-                    ? `<p class="vide note">${pct ? 'Une colonne au format Pourcentage dans Grist affiche une barre de pourcentage.' : 'La colonne choisie n’est pas au format Pourcentage dans Grist. Les valeurs s’affichent telles quelles, sans « % ».'}</p>`
+                    ? `<p class="vide note">${pct ? 'Colonne en Pourcentage dans Grist : barre de 0 à 100 %.' : 'Colonne qui n’est pas en Pourcentage dans Grist : la valeur s’affiche telle quelle, sans « % ».'}</p>`
                     : '')
                 : ''
             }
-      <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ` +
-            `${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
+      ${sd(
+        'sd:pi' + i + ':opt',
+        'Options',
+        `<label>Colonne des points qui contient ce nom (pour le lien vers la carte) ` +
+          `${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
       <label>Filtre de la carte qui agit sur cet élément ${selectHtml(
         `${A} data-f="flt"`,
         cfg.filtres
@@ -1064,14 +1068,15 @@ function blocProg() {
         'Aucun'
       )}</label>
       ` +
-            (x.flt
-              ? `<label>Colonne de la table comparée au filtre ${selectHtml(`${A} data-f="fltCol"`, colsT, x.fltCol, 'Colonne…')}</label>
+          (x.flt
+            ? `<label>Colonne de la table comparée au filtre ${selectHtml(`${A} data-f="fltCol"`, colsT, x.fltCol, 'Colonne…')}</label>
       <p class="vide note">Quand une valeur est choisie dans ce filtre, seules les lignes où cette colonne a la même valeur s’affichent. Sans valeur choisie, ce sont les lignes où elle est vide (ex. le total de tous les départements).</p>`
-              : '') +
-            `
+            : '') +
+          `
       <label>Description (facultatif) <input type="text" ` +
-            `${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px">` +
-            `</label>
+          `${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px">` +
+          `</label>`
+      )}
       ${sd(
         'sd:pi' + i + ':bar',
         'Barre',
@@ -1086,34 +1091,20 @@ function blocProg() {
               `${btn('pp-add', `data-i="${i}"`, '+ palier de couleur')}`)
       )}
       ` +
-            `${sd(
-              'sd:pi' + i + ':txt',
-              'Texte et légende',
-              `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
-      ` +
-                `${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="` + `${esc(x.libOk)}" placeholder="ex. réalisés" style="max-width:140px"></label>` + `<label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="` + `${esc(x.libReste)}" placeholder="ex. restants" style="max-width:140px"></label>` : ''}
-      ` +
-                (x.cv
-                  ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste
-                      ? [
-                          ['deux', 'Les deux parts'],
-                          ['ok', 'Seulement la part principale'],
-                          ['reste', 'Seulement le reste'],
-                          ['rien', 'Aucune']
-                        ]
-                      : [
-                          ['ok', 'La valeur'],
-                          ['rien', 'Aucune']
-                        ]
-                    )
-                      .map(
-                        ([v, t]) =>
-                          `<option value="${v}"${x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien') ? ' selected' : ''}>${t}</option>`
-                      )
-                      .join('')}</select>` +
-                    `</label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % atteints »)</label>` : ''}`
-                  : '')
-            )}`
+            (pct && (x.reste || x.paliers.length > 1)
+              ? sd(
+                  'sd:pi' + i + ':txt',
+                  'Texte et légende',
+                  `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` +
+                    (x.reste
+                      ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="` +
+                        `${esc(x.libOk)}" placeholder="ex. atteints" style="max-width:140px"></label>` +
+                        `<label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="` +
+                        `${esc(x.libReste)}" placeholder="ex. restants" style="max-width:140px"></label>` +
+                        `<p class="vide note">Chaque légende écrite ajoute sa part sur chaque ligne (ex. « 57 % atteints · 43 % restants »). Sans légende, seul le résultat est écrit (« 57 % »).</p>`
+                      : '')
+                )
+              : '')
         );
       };
       let k = 0;
@@ -2371,7 +2362,7 @@ modal.addEventListener('change', e => {
       a === 'pg-lien' ||
       a === 'pg-tri' ||
       (a === 'disp' && ['unif', 'sens'].includes(t.dataset.f)) ||
-      (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv', 'flt'].includes(t.dataset.f)) ||
+      (a === 'pi' && ['forme', 'reste', 'grp', 'tab', 'cn', 'cv', 'flt'].includes(t.dataset.f)) ||
       (a === 'fl' && ['type', 'tous', 'bouton', 'fond-on', 'coul-on'].includes(t.dataset.f)) ||
       (a === 'st' && /-on$/.test(t.dataset.f)) ||
       (a === 'lie' && /-on$/.test(t.dataset.f)) ||
