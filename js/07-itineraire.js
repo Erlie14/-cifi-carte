@@ -739,13 +739,6 @@ itiPanel.addEventListener('click', e => {
 });
 // À la validation : une ligne par point de l'itinéraire dans la table choisie (onglet Itinéraire des réglages).
 // C'est la seule écriture du widget dans les données, et seulement dans cette table.
-function valeurDate(tn, c, ms) {
-  const t = (typesT[tn] || {})[c] || '',
-    d = new Date(ms);
-  if (t === 'Date') return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 1000; // jour local, stocké à minuit UTC comme dans Grist
-  if (t.startsWith('DateTime')) return Math.floor(ms / 1000);
-  return d.toLocaleString('fr-FR');
-}
 async function itiEnregistrer() {
   const tn = opt('iti_enr_table', ''),
     cs = opt('iti_enr_siret', ''),
@@ -764,12 +757,7 @@ async function itiEnregistrer() {
       const v = src ? marqueurs.get(id)._cifi.vals[src] : marqueurs.get(id)._cifi.nom;
       return t === 'Numeric' || t === 'Int' ? v : String(v ?? '');
     },
-    champs = { [cs]: ids.map(val) },
-    maintenant = Date.now(),
-    cd = opt('iti_enr_date', ''),
-    co = opt('iti_enr_ordre', '');
-  if (cd && cols.includes(cd)) champs[cd] = ids.map(() => valeurDate(tn, cd, maintenant));
-  if (co && cols.includes(co)) champs[co] = ids.map((_, k) => k + 1);
+    champs = { [cs]: ids.map(val) }; // lignes ajoutées dans l'ordre des étapes : la date et l'ordre se calculent dans Grist
   try {
     await grist.docApi.applyUserActions([['BulkAddRecord', tn, ids.map(() => null), champs]]);
     bandeau(`Itinéraire enregistré : ${ids.length} point(s) ajouté(s) dans « ${joli(tn)} ».`, 6000, 'info');

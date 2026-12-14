@@ -816,20 +816,15 @@ console.log('5. Ouverture de la configuration');
     }
     // Itinéraire validé : une ligne par point dans la table choisie, seulement si elle est réglée
     {
-      T.labelsT.Itineraires = { Point: 'Point', Quand: 'Quand', Ordre: 'Ordre' };
-      T.typesT.Itineraires = { Point: 'Text', Quand: 'DateTime:Europe/Paris', Ordre: 'Int' };
+      T.labelsT.Itineraires = { Point: 'Point' };
+      T.typesT.Itineraires = { Point: 'Text' };
       const ids = [...T.marq.keys()].slice(0, 2);
       T.iti.ids = ids.slice();
       globalThis.__actions = [];
       T.setOpts({});
       await T.itiEnregistrer();
       ok(globalThis.__actions.length === 0, 'itinéraire validé : rien n’est écrit tant qu’aucune table n’est choisie');
-      T.setOpts({
-        iti_enr_table: 'Itineraires',
-        iti_enr_siret: 'Point',
-        iti_enr_date: 'Quand',
-        iti_enr_ordre: 'Ordre'
-      });
+      T.setOpts({ iti_enr_table: 'Itineraires', iti_enr_siret: 'Point' });
       await T.itiEnregistrer();
       const [[act, tab, rid, champs]] = globalThis.__actions[0] || [[]];
       ok(
@@ -837,9 +832,8 @@ console.log('5. Ouverture de la configuration');
           tab === 'Itineraires' &&
           rid.length === 2 &&
           JSON.stringify(champs.Point) === JSON.stringify(ids.map(i => T.marq.get(i)._cifi.nom)) &&
-          champs.Quand[0] === champs.Quand[1] &&
-          JSON.stringify(champs.Ordre) === '[1,2]',
-        'itinéraire validé : une ligne par point, même date de validation, numéro d’étape'
+          Object.keys(champs).length === 1,
+        'itinéraire validé : une ligne par point, dans l’ordre des étapes, seule la colonne choisie est remplie'
       );
       globalThis.__refus = true;
       await T.itiEnregistrer();

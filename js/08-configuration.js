@@ -1328,7 +1328,7 @@ function blocEnrIti() {
       );
   return (
     `<section><h3>Enregistrer les itinéraires programmés</h3>
-    <p class="vide note">À chaque clic sur « Valider », une ligne par point de l’itinéraire est ajoutée dans la table choisie. ` +
+    <p class="vide note">À chaque clic sur « ${esc(opt('iti_lib_valider', 'Valider l’itinéraire'))} », une ligne par point de l’itinéraire est ajoutée dans la table choisie. ` +
     `Ajoutez-y vous-même dans Grist les colonnes à remplir au retour (ex. case « Vu »). Les personnes sans droit de modification du document voient un message « itinéraire non enregistré ».</p>
     ` +
     lig(
@@ -1340,9 +1340,7 @@ function blocEnrIti() {
       ? lig('Colonne à remplir', selT('iti_enr_siret', 'Choisir…'), ' rg-lgl') +
         lig('avec la valeur de', selCol('data-o="iti_enr_src"', opt('iti_enr_src', ''), 'Nom du point'), ' rg-lgl') +
         `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne du point y est reliée directement.</p>` +
-        lig('Date de validation', selT('iti_enr_date', 'Ne pas remplir'), ' rg-lgl') +
-        lig('Numéro d’étape', selT('iti_enr_ordre', 'Ne pas remplir'), ' rg-lgl') +
-        `<p class="vide note">Toutes les lignes d’une même validation reçoivent la même date et heure : une formule Grist peut s’en servir pour numéroter l’itinéraire.</p>`
+        `<p class="vide note">Les lignes sont ajoutées dans l’ordre des étapes. Pour la date, ajoutez dans Grist une colonne Date et heure remplie à la création de la ligne.</p>`
       : '') +
     `</section>`
   );
@@ -1596,8 +1594,6 @@ const CLES_ONGLET = {
     'iti_enr_table',
     'iti_enr_siret',
     'iti_enr_src',
-    'iti_enr_date',
-    'iti_enr_ordre',
     ...cleLib(['iti']),
     'ico_iti',
     'aide_iti'
