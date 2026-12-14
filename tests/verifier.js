@@ -857,9 +857,9 @@ console.log('5. Ouverture de la configuration');
     // Suivi : un élément peut suivre un filtre de la carte (lignes de la valeur choisie, sinon lignes « tous »)
     {
       T.refTabs.Real = new Map([
-        [1, { id: 1, Service: 'DDPP', Taux: 40, Dep: '' }],
-        [2, { id: 2, Service: 'DDPP', Taux: 20, Dep: 'Lyon' }],
-        [3, { id: 3, Service: 'DREAL', Taux: 80, Dep: 'Lyon' }]
+        [1, { id: 1, Service: 'Équipe A', Taux: 40, Dep: '' }],
+        [2, { id: 2, Service: 'Équipe A', Taux: 20, Dep: 'Lyon' }],
+        [3, { id: 3, Service: 'Équipe B', Taux: 80, Dep: 'Lyon' }]
       ]);
       const I = T.norm({
           prog: {
@@ -879,12 +879,12 @@ console.log('5. Ouverture de la configuration');
       const av = T.filtreSel.Ville;
       delete T.filtreSel.Ville;
       ok(
-        noms() === 'DDPP',
+        noms() === 'Équipe A',
         'Suivi : sans valeur choisie dans le filtre, seules les lignes sans valeur (total) sont montrées'
       );
       T.filtreSel.Ville = ['Lyon'];
       ok(
-        noms() === 'DDPP,DREAL' && /Filtre : Lyon/.test(T.progBarres(I, P).html),
+        noms() === 'Équipe A,Équipe B' && /Filtre : Lyon/.test(T.progBarres(I, P).html),
         'Suivi : avec « Lyon » choisi, seules les lignes de Lyon sont montrées, et le filtre est rappelé'
       );
       if (av === undefined) delete T.filtreSel.Ville;

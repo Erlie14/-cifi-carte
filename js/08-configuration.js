@@ -1033,7 +1033,7 @@ function blocProg() {
             `${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
           `<div class="rg-sous">Données</div>
       <label>Titre de l’élément <input type="text" ` +
-            `${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Contrôles réalisés" style="max-width:260px">` +
+            `${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Avancement" style="max-width:260px">` +
             `</label>
       <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
       ` +
@@ -1111,7 +1111,7 @@ function blocProg() {
                           `<option value="${v}"${x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien') ? ' selected' : ''}>${t}</option>`
                       )
                       .join('')}</select>` +
-                    `</label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}`
+                    `</label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % atteints »)</label>` : ''}`
                   : '')
             )}`
         );
