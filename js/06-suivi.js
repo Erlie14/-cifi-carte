@@ -41,19 +41,28 @@ function progBarres(I, P, lien = P.lien) {
       html: `<p class="vide">${refEchec[tT] ? 'Impossible de lire la table « ' + esc(joli(tT)) + ' » : ' + esc(refEchec[tT]) : 'Chargement…'}</p>`
     };
   const pct = formatPct(tT, I.cv); // colonne au format « Pourcentage » de Grist : 0,5 est stocké pour 50 %
-  const lignes = [...refTabs[tT].values()].map(r => {
-    const brut = r[I.cv],
-      x =
-        typeof brut === 'number'
-          ? brut
-          : parseFloat(
-              String(brut ?? '')
-                .replace('%', '')
-                .replace(',', '.')
-            ),
-      k0 = fmtG(tT, I.cn, r[I.cn]);
-    return { nom: k0 ?? '(vide)', v: isNaN(x) ? null : pct ? x * 100 : x, vide: k0 === null || k0 === undefined };
-  });
+  // filtre de la carte choisi pour l'élément : seules les lignes de la valeur choisie ; sans valeur choisie, celles où la colonne est vide
+  const sel = I.flt && I.fltCol ? ((progSauve || {}).sel || filtreSel)[I.flt] || [] : null,
+    garde = r => {
+      const v = fmtG(tT, I.fltCol, r[I.fltCol]),
+        vide = v === null || v === undefined || String(v).trim() === '';
+      return sel.length ? sel.includes(vide ? '(vide)' : String(v)) : vide;
+    };
+  const lignes = [...refTabs[tT].values()]
+    .filter(r => !sel || garde(r))
+    .map(r => {
+      const brut = r[I.cv],
+        x =
+          typeof brut === 'number'
+            ? brut
+            : parseFloat(
+                String(brut ?? '')
+                  .replace('%', '')
+                  .replace(',', '.')
+              ),
+        k0 = fmtG(tT, I.cn, r[I.cn]);
+      return { nom: k0 ?? '(vide)', v: isNaN(x) ? null : pct ? x * 100 : x, vide: k0 === null || k0 === undefined };
+    });
   const max = Math.max(1e-9, ...lignes.map(o => o.v ?? 0)),
     nb = v => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   const coul = v =>
@@ -64,26 +73,15 @@ function progBarres(I, P, lien = P.lien) {
           : ([...I.paliers].reverse().find(p => v >= p.de) || I.paliers[0]).couleur,
     rst = pct && I.reste,
     vide = rst ? I.couleurReste : '#e6e8eb';
-  const val = rst ? I.val : I.val === 'rien' ? 'rien' : 'ok',
-    part = (n, lib) => `${n} %${I.etiq && lib ? ' ' + esc(lib) : ''}`; // ce que chaque ligne écrit : les deux parts, une seule, ou rien
   const ligne = o => {
     const v = o.v,
       w = v === null ? 0 : borne(pct ? v : (v / max) * 100, 0, 100),
       p = v === null ? null : Math.round(v);
-    const t =
-      val === 'rien'
-        ? ''
-        : v === null
-          ? '—'
-          : rst
-            ? [val !== 'reste' && part(p, I.libOk), val !== 'ok' && part(100 - p, I.libReste)]
-                .filter(Boolean)
-                .join(' · ')
-            : pct
-              ? I.etiq && I.libOk
-                ? part(p, I.libOk)
-                : p + ' %'
-              : nb(v);
+    // avec la part non atteinte : chaque légende écrite ajoute sa part (« 57 % atteints · 43 % restants ») ; sans légende, le résultat seul
+    const parts = rst
+      ? [I.libOk && `${p} % ${esc(I.libOk)}`, I.libReste && `${100 - p} % ${esc(I.libReste)}`].filter(Boolean)
+      : [];
+    const t = v === null ? '—' : parts.length ? parts.join(' · ') : pct ? p + ' %' : nb(v);
     const barre = `<div class="prog-b"${rst ? ` style="background:${vide}"` : ''}><i style="width:${w}%;background:${coul(v)}"></i></div>`;
     const filtre =
       lien && I.grp
@@ -116,7 +114,7 @@ function progBarres(I, P, lien = P.lien) {
   return {
     gc: I.grp,
     html:
-      `${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}${leg}${legR}
+      `${I.texte ? `<p class="note nh">${esc(I.texte)}</p>` : ''}${sel && sel.length ? `<p class="vide note nh">Filtre : ${esc(sel.join(', '))}</p>` : ''}${leg}${legR}
     ` + `${rows.map(ligne).join('') || '<p class="vide">Aucune donnée.</p>'}`
   };
 }

@@ -22,7 +22,7 @@ cifi-carte/
 ```
 
 ### Étape 1 – Le dossier `lib`
-`lib/` contient déjà Leaflet 1.9.4, Leaflet.markercluster 1.5.3 (3 fichiers CSS, 2 fichiers JS, un sous-dossier `images/`) et une copie de secours de `grist-plugin-api.js`. Il n'y a rien à télécharger.
+`lib/` contient déjà Leaflet 1.9.4, Leaflet.markercluster 1.5.3 (3 fichiers CSS, 2 fichiers JS, un sous-dossier `images/`) Il n'y a rien à télécharger. L'API Grist (`grist-plugin-api.js`) est chargée depuis le serveur Grist lui-même.
 
 ### Étape 2 – Publier le dossier en HTTPS
 Déposez tout le dossier `cifi-carte` sur un espace qui sert des pages web statiques (serveur interne, forge avec pages web, GitHub Pages…). Notez l'adresse finale, par exemple :
@@ -55,6 +55,7 @@ Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les u
 - Pour relier la carte à une fiche détaillée : sur le widget carte, utilisez « Sélectionner par » avec l'autre widget. Un clic sur un point sélectionne alors la ligne correspondante.
 - Les colonnes affichées dans le popup et la fiche se choisissent dans la configuration (onglet « Popup et fiche »).
 - Les filtres choisis sont gardés tant que l'onglet Grist reste ouvert : on peut aller sur une autre page du document et revenir sans les perdre. Ils sont propres à chaque personne et ne modifient pas le document ; « Réinitialiser les filtres » revient aux filtres de départ.
+- **Garder une trace des missions** : créez une table (ex. « Missions ») avec une colonne pour l'établissement (texte, ou référence vers la table de la carte), une colonne Date et heure, une colonne Entier pour l'ordre, et une case « Vu » à cocher au retour. Choisissez-la dans la configuration, onglet Itinéraire, « Enregistrer les missions validées ». Chaque clic sur « Valider » y ajoute une ligne par établissement ; toutes les lignes d'une même validation ont la même date et heure, qu'une formule peut transformer en numéro de mission.
 - Les points sans latitude/longitude valides ne s'affichent pas ; leur nombre est indiqué en haut à gauche.
 
 ### En cas de problème
@@ -87,6 +88,7 @@ Le widget est une page statique, sans étape de compilation. `index.html` charge
 Points d'attention pour la relecture :
 - **Sécurité** : tout texte venant des données ou des réglages passe par `esc()` avant d'être inséré dans la page ; les couleurs passent par `hex()` ; une configuration importée est filtrée par `optionsSures()` et `norm()`.
 - **Accès** : le widget demande l'accès complet (`requiredAccess: 'full'`, dans `js/04-grist.js`) pour lire les libellés et formats des colonnes ; il ne lit que les tables choisies dans ses réglages (`tablesLues()`).
+- **Écriture** : le widget n'écrit dans les données qu'à un seul endroit : à la validation d'un itinéraire, si une table des missions est choisie dans ses réglages (onglet Itinéraire), il y ajoute une ligne par établissement (`itiEnregistrer()`, dans `js/07-itineraire.js`). Il ne modifie ni ne supprime jamais de ligne. Ses réglages sont enregistrés dans les options du widget.
 
 ### Version
 À chaque nouvelle version, augmentez `VERSION` dans `js/01-base.js` **et** le `?v=` des liens de `index.html` (même numéro), pour que les navigateurs ne gardent pas d'anciens fichiers en cache. Les vérifications automatiques contrôlent que les deux numéros sont égaux.

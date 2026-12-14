@@ -31,7 +31,7 @@ try {
   ok(false, 'erreur de syntaxe : ' + e.message);
 }
 ok(
-  !/\beval\(|new Function|document\.write/.test(SCRIPT),
+  !/\beval\(|new Function|document\.write/.test(SCRIPT + HTML),
   'aucune exécution de code dynamique (eval, new Function, document.write)'
 );
 const adresses = [...new Set(SCRIPT.match(/https?:\/\/[A-Za-z0-9.\-]+/g) || [])],
@@ -111,10 +111,15 @@ const COMPLETE = {
   ],
   recherche: { cols: [{ c: 'Type', nom: '' }], mode: 'choix' },
   prog: {
-    inds: [
-      { nom: 'a', mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
-      { mode: 'part', cond: { c: 'Statut', op: '=', v: 'x' }, base: { on: true, c: 'Type', op: '=', v: 'y' } },
-      { mode: 'moyenne', col: 'Date' }
+    pages: [
+      {
+        nom: 'Page 1',
+        elts: [
+          { nom: 'a', mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
+          { mode: 'part', cond: { c: 'Statut', op: '=', v: 'x' }, base: { on: true, c: 'Type', op: '=', v: 'y' } },
+          { mode: 'moyenne', col: 'Date' }
+        ]
+      }
     ]
   },
   sections: [
@@ -129,7 +134,7 @@ const COMPLETE = {
       nom: 'Lié',
       type: 'lie',
       o: true,
-      lie: { table: 'T2', cle: 'Type', cols: [{ c: 'Nom' }, { c: '' }], grp: '__annee', dateCol: 'Date' }
+      lie: { table: 'T2', cle: 'Type', cols: [{ c: 'Nom' }, { c: '' }], grp: '__annee', triCol: 'Date' }
     }
   ]
 };
@@ -512,9 +517,14 @@ console.log('5. Ouverture de la configuration');
           ],
           messages: [{ texte: PIEGE, actif: true }],
           prog: {
-            inds: [
-              { nom: PIEGE, mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
-              { nom: PIEGE + '2', mode: 'moyenne', col: 'Date' }
+            pages: [
+              {
+                nom: 'Page 1',
+                elts: [
+                  { nom: PIEGE, mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
+                  { nom: PIEGE + '2', mode: 'moyenne', col: 'Date' }
+                ]
+              }
             ]
           },
           sections: [
@@ -795,6 +805,112 @@ console.log('5. Ouverture de la configuration');
         pg[0].lien === 'Voir le réalisé' && pg[1].lien === '' && pg[2].lien.length === 120,
         'Suivi : texte du lien propre à chaque page (vide = texte général), longueur limitée'
       );
+    }
+    {
+      const li = T.norm({ sections: [{ type: 'lie', lie: { nc: '#000091', vc: 'red;background:url(x)' } }] })
+        .sections[0].lie;
+      ok(
+        li.nc === '#000091' && li.vc === '',
+        'tableau lié : couleur du champ et de la valeur, seulement une vraie couleur'
+      );
+    }
+    // Mission validée : une ligne par établissement dans la table choisie, seulement si elle est réglée
+    {
+      T.labelsT.Missions = { Siret: 'Siret', Quand: 'Quand', Ordre: 'Ordre' };
+      T.typesT.Missions = { Siret: 'Text', Quand: 'DateTime:Europe/Paris', Ordre: 'Int' };
+      const ids = [...T.marq.keys()].slice(0, 2);
+      T.iti.ids = ids.slice();
+      globalThis.__actions = [];
+      T.setOpts({});
+      await T.itiEnregistrer();
+      ok(globalThis.__actions.length === 0, 'mission validée : rien n’est écrit tant qu’aucune table n’est choisie');
+      T.setOpts({ iti_enr_table: 'Missions', iti_enr_siret: 'Siret', iti_enr_date: 'Quand', iti_enr_ordre: 'Ordre' });
+      await T.itiEnregistrer();
+      const [[act, tab, rid, champs]] = globalThis.__actions[0] || [[]];
+      ok(
+        act === 'BulkAddRecord' &&
+          tab === 'Missions' &&
+          rid.length === 2 &&
+          JSON.stringify(champs.Siret) === JSON.stringify(ids.map(i => T.marq.get(i)._cifi.nom)) &&
+          champs.Quand[0] === champs.Quand[1] &&
+          JSON.stringify(champs.Ordre) === '[1,2]',
+        'mission validée : une ligne par établissement, même date de validation, numéro d’étape'
+      );
+      globalThis.__refus = true;
+      await T.itiEnregistrer();
+      ok(/non enregistrée/.test(T.msgTxt), 'écriture refusée par Grist : message « mission non enregistrée »');
+      T.setOpts({ iti_enr_table: 'Inconnue', iti_enr_siret: 'Siret' });
+      globalThis.__actions = [];
+      await T.itiEnregistrer();
+      ok(globalThis.__actions.length === 0, 'table des missions supprimée : aucune écriture');
+      delete globalThis.__refus;
+      delete globalThis.__actions;
+      delete T.labelsT.Missions;
+      delete T.typesT.Missions;
+      T.iti.ids = [];
+      T.setOpts({});
+    }
+    ok(
+      T.norm({ prog: { masq: false } }).prog.masq === false && T.norm({}).prog.masq === true,
+      'Suivi : la case « Lignes incomplètes » décochée reste décochée'
+    );
+    // Suivi : un élément peut suivre un filtre de la carte (lignes de la valeur choisie, sinon lignes « tous »)
+    {
+      T.refTabs.Real = new Map([
+        [1, { id: 1, Service: 'Équipe A', Taux: 40, Dep: '' }],
+        [2, { id: 2, Service: 'Équipe A', Taux: 20, Dep: 'Lyon' }],
+        [3, { id: 3, Service: 'Équipe B', Taux: 80, Dep: 'Lyon' }]
+      ]);
+      const I = T.norm({
+          prog: {
+            pages: [{ nom: 'P', elts: [{ tab: 'Real', cn: 'Service', cv: 'Taux', flt: 'Ville', fltCol: 'Dep' }] }]
+          }
+        }).prog.pages[0].elts[0],
+        P = { lien: '' },
+        noms = () =>
+          [...T.progBarres(I, P).html.matchAll(/class="prog-l" data-g="([^"]*)"/g)]
+            .map(m => m[1])
+            .sort()
+            .join(',');
+      ok(
+        I.flt === 'Ville' && I.fltCol === 'Dep',
+        'Suivi : le filtre suivi par un élément est gardé dans la configuration'
+      );
+      const av = T.filtreSel.Ville;
+      delete T.filtreSel.Ville;
+      ok(
+        noms() === 'Équipe A',
+        'Suivi : sans valeur choisie dans le filtre, seules les lignes sans valeur (total) sont montrées'
+      );
+      T.filtreSel.Ville = ['Lyon'];
+      ok(
+        noms() === 'Équipe A,Équipe B' && /Filtre : Lyon/.test(T.progBarres(I, P).html),
+        'Suivi : avec « Lyon » choisi, seules les lignes de Lyon sont montrées, et le filtre est rappelé'
+      );
+      if (av === undefined) delete T.filtreSel.Ville;
+      else T.filtreSel.Ville = av;
+      delete T.refTabs.Real;
+    }
+    // Suivi : ce qui s'écrit sur chaque ligne dépend des légendes remplies
+    {
+      T.refTabs.Pct = new Map([[1, { id: 1, Nom: 'Équipe A', Taux: 0.57 }]]);
+      T.stylesT.Pct = { Taux: { wo: { numMode: 'percent' }, regles: [] } };
+      const ecrit = (libOk, libReste, reste = true) => {
+        const I = T.norm({
+          prog: { pages: [{ nom: 'P', elts: [{ tab: 'Pct', cn: 'Nom', cv: 'Taux', reste, libOk, libReste }] }] }
+        }).prog.pages[0].elts[0];
+        return (T.progBarres(I, { lien: '' }).html.match(/<span>Équipe A<\/span><span>([^<]*)<\/span>/) || [])[1];
+      };
+      ok(
+        ecrit('atteints', 'restants') === '57 % atteints · 43 % restants' &&
+          ecrit('atteints', '') === '57 % atteints' &&
+          ecrit('', 'restants') === '43 % restants' &&
+          ecrit('', '') === '57 %' &&
+          ecrit('atteints', 'restants', false) === '57 %',
+        'Suivi : chaque légende remplie ajoute sa part sur la ligne ; sans légende, le résultat seul'
+      );
+      delete T.refTabs.Pct;
+      delete T.stylesT.Pct;
     }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {

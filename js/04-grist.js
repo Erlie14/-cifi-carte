@@ -1,7 +1,7 @@
 // Lien avec Grist : chargement des tables et des libellés, construction des marqueurs, point sélectionné.
 /* ================= GRIST ================= */
 if (typeof grist === 'undefined') {
-  // ni le serveur Grist ni la copie de lib/ n'ont répondu : un message clair plutôt qu'une carte vide
+  // le serveur Grist n'a pas répondu : un message clair plutôt qu'une carte vide
   document.body.insertAdjacentHTML(
     'beforeend',
     '<p role="alert" style="position:fixed;left:10px;right:10px;bottom:10px;z-index:3000;margin:0;background:#fff;border:2px solid #ce0500;padding:10px;font:14px/1.4 sans-serif">Le lien avec Grist n’a pas pu se charger. Rechargez la page ; si le problème persiste, prévenez l’administrateur.</p>'

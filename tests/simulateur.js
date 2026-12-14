@@ -14,8 +14,8 @@ const EXPOSE = `;let _enr; globalThis.__t = { norm, dessiner, construire, modal,
   setOnglet(v) { onglet = v; }, setPicker(v) { picker = v; }, setCols(c) { allCols = c; }, setOpts(o) { opts = o; },
   get cfg() { return cfg; }, get opts() { return opts; }, setCfg(c) { cfg = c; },
   fichier, ouvrirFiche, get marq() { return marqueurs; }, get fichePanel() { return panneau.innerHTML; },
-  dansCommune, setZone(z) { communeZone = z; }, icone, caseG, typesT, stylesT, filtreSel, filtresBloc, setFiltres(d) { filtresDefs = d; }, get raz() { return document.getElementById('flt-raz'); }, majCluster, ouvrirProg, appliquerFiltres, majListe, majLegende, majSug, progDessiner, dessinerBarre, afficherMsg, setRech(v) { recherche = v; },
-  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, fmtDate, setItiOrdre(v) { itiOrdre = v; }, sauverFiltres, restaurerFiltres, defAppliques, memoFiltres(r, t) { const av = [filtresRestaures, tid]; filtresRestaures = r; tid = t; return av; }, get ouvert() { return modal.classList.contains('ouvert'); },
+  dansCommune, setZone(z) { communeZone = z; }, icone, caseG, typesT, stylesT, filtreSel, filtresBloc, setFiltres(d) { filtresDefs = d; }, get raz() { return document.getElementById('flt-raz'); }, majCluster, ouvrirProg, appliquerFiltres, majListe, majLegende, majSug, progDessiner, progBarres, refTabs, dessinerBarre, afficherMsg, setRech(v) { recherche = v; },
+  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, fmtDate, setItiOrdre(v) { itiOrdre = v; }, sauverFiltres, restaurerFiltres, itiEnregistrer, labelsT, get msgTxt() { return msgEl.querySelector('.txt').textContent; }, defAppliques, memoFiltres(r, t) { const av = [filtresRestaures, tid]; filtresRestaures = r; tid = t; return av; }, get ouvert() { return modal.classList.contains('ouvert'); },
   coupeSauvegarde() { _enr = enregistrer; enregistrer = () => {}; }, rendSauvegarde() { if (_enr) enregistrer = _enr; }, get html() { return modal.innerHTML; } };`;
 
 function proxyPermissif() {
@@ -87,7 +87,7 @@ function charger() {
       querySelector: () => element(),
       getElementById: id => els[id] || (els[id] = element()),
       createElement: () => element(),
-      body: { appendChild() {}, classList: { toggle() {} } },
+      body: { appendChild() {}, insertBefore() {}, classList: { toggle() {} } },
       addEventListener() {},
       execCommand: () => false
     };
@@ -110,6 +110,11 @@ function charger() {
       rappels.r1 = f;
     },
     docApi: {
+      async applyUserActions(a) {
+        (globalThis.__actions = globalThis.__actions || []).push(a);
+        if (globalThis.__refus) throw new Error('refusé');
+        return {};
+      },
       async getAccessToken() {
         return { token: 'JETON-SECRET', baseUrl: 'https://exemple.test/api/docs/abc' };
       },

@@ -182,10 +182,16 @@ function bilanLie(sec) {
 }
 const blocStyleTab = (o, A) => {
   // champ (en-têtes) et valeur d'un tableau : taille et style ; A(f) = attributs du réglage f
-  const ligne = (titre, ft, ff) =>
+  const ligne = (titre, ft, ff, fc) =>
     `<div class="rg-sous">${titre}</div>${lig('Taille', `<input type="number" min="8" max="30" ${A(ft)} value="${o[ft] || ''}" placeholder="auto" style="width:80px"> px`, ' rg-lgl')}` +
-    `${lig('Style', selectHtml(A(ff), [['', 'Par défaut'], ...FONTES], o[ff] || ''), ' rg-lgl')}`;
-  return ligne('Style du champ (en-têtes)', 'tailleTh', 'nf') + ligne('Style de la valeur', 'taille', 'vf');
+    `${lig('Style', selectHtml(A(ff), [['', 'Par défaut'], ...FONTES], o[ff] || ''), ' rg-lgl')}` +
+    lig(
+      'Couleur',
+      `<label><input type="checkbox" ${A(fc + '-on')}${o[fc] ? ' checked' : ''}> Choisir</label>` +
+        `${o[fc] ? `<input type="color" ${A(fc)} value="${o[fc]}" aria-label="Couleur">` : ''}`,
+      ' rg-lgl'
+    );
+  return ligne('Style du champ (en-têtes)', 'tailleTh', 'nf', 'nc') + ligne('Style de la valeur', 'taille', 'vf', 'vc');
 };
 // Liste « Classer par » d'un tableau lié : aucun regroupement, année de la colonne de tri (si c'est une date), ou une colonne
 function selectGroupe(lien, A, cT) {
@@ -1026,32 +1032,51 @@ function blocProg() {
             `${btn('pi-up', `data-i="${i}"`, '▲', 'Monter')}${btn('pi-down', `data-i="${i}"`, '▼', 'Descendre')}` +
             `${btn('pi-dup', `data-i="${i}"`, '⧉', 'Dupliquer l’élément')}${btn('pi-del', `data-i="${i}"`, ICO_SUPPR, 'Supprimer l’élément')}</span>`,
           `<div class="rg-sous">Données</div>
+      <p class="vide note">Chaque ligne de la table devient une barre. Exemple : la ligne « Équipe A » avec 57 % dans la colonne « Avancement » donne une barre « Équipe A » remplie à 57 %.</p>
       <label>Titre de l’élément <input type="text" ` +
-            `${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Contrôles réalisés" style="max-width:260px">` +
+            `${A} data-f="nom" value="${esc(x.nom)}" placeholder="ex. Avancement" style="max-width:260px">` +
             `</label>
-      <label>Table ${selectHtml(`${A} data-f="tab" aria-label="Table"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
+      <label>Table des résultats ${selectHtml(`${A} data-f="tab" aria-label="Table des résultats"`, tabsOpt(), x.tab, 'Choisir une table…')}</label>
       ` +
             `${
               x.tab
-                ? `<label>Une barre par… ${selectHtml(`${A} data-f="cn" aria-label="Une barre par (colonne)"`, colsT, x.cn, 'Colonne…')}</label>
-      <label>Valeur affichée ` +
+                ? `<label>Nom de chaque barre ${selectHtml(`${A} data-f="cn" aria-label="Nom de chaque barre (colonne)"`, colsT, x.cn, 'Colonne…')}</label>
+      <label>Résultat (longueur de la barre) ` +
                   `${selectHtml(
-                    `${A} data-f="cv" aria-label="Valeur affichée (colonne)"`,
+                    `${A} data-f="cv" aria-label="Résultat (colonne)"`,
                     colsT.filter(([v]) => v !== x.cn),
                     x.cv,
                     'Colonne…'
                   )}</label>
       ` +
                   (x.cv
-                    ? `<p class="vide note">${pct ? 'Une colonne au format Pourcentage dans Grist affiche une barre de pourcentage.' : 'La colonne choisie n’est pas au format Pourcentage dans Grist. Les valeurs s’affichent telles quelles, sans « % ».'}</p>`
+                    ? `<p class="vide note">${pct ? 'Colonne en Pourcentage dans Grist : barre de 0 à 100 %.' : 'Colonne qui n’est pas en Pourcentage dans Grist : la valeur s’affiche telle quelle, sans « % ».'}</p>`
                     : '')
                 : ''
             }
-      <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ` +
-            `${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
+      ${sd(
+        'sd:pi' + i + ':opt',
+        'Options',
+        `<label>Colonne des points qui contient ce nom (pour le lien vers la carte) ` +
+          `${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
+      <label>Filtre de la carte qui agit sur cet élément ${selectHtml(
+        `${A} data-f="flt"`,
+        cfg.filtres
+          .filter(f => f.c && (f.type === 'unique' || f.type === 'multi'))
+          .map(f => [f.c, f.nom || libel(f.c)]),
+        x.flt,
+        'Aucun'
+      )}</label>
+      ` +
+          (x.flt
+            ? `<label>Colonne de la table comparée au filtre ${selectHtml(`${A} data-f="fltCol"`, colsT, x.fltCol, 'Colonne…')}</label>
+      <p class="vide note">Quand une valeur est choisie dans ce filtre, seules les lignes où cette colonne a la même valeur s’affichent. Sans valeur choisie, ce sont les lignes où elle est vide (ex. le total de tous les départements).</p>`
+            : '') +
+          `
       <label>Description (facultatif) <input type="text" ` +
-            `${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px">` +
-            `</label>
+          `${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px">` +
+          `</label>`
+      )}
       ${sd(
         'sd:pi' + i + ':bar',
         'Barre',
@@ -1066,34 +1091,20 @@ function blocProg() {
               `${btn('pp-add', `data-i="${i}"`, '+ palier de couleur')}`)
       )}
       ` +
-            `${sd(
-              'sd:pi' + i + ':txt',
-              'Texte et légende',
-              `${pct && (x.reste || x.paliers.length > 1) ? `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` : ''}
-      ` +
-                `${pct && x.reste ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="` + `${esc(x.libOk)}" placeholder="ex. réalisés" style="max-width:140px"></label>` + `<label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="` + `${esc(x.libReste)}" placeholder="ex. restants" style="max-width:140px"></label>` : ''}
-      ` +
-                (x.cv
-                  ? `<label>Valeur écrite sur chaque ligne <select ${A} data-f="val">${(pct && x.reste
-                      ? [
-                          ['deux', 'Les deux parts'],
-                          ['ok', 'Seulement la part principale'],
-                          ['reste', 'Seulement le reste'],
-                          ['rien', 'Aucune']
-                        ]
-                      : [
-                          ['ok', 'La valeur'],
-                          ['rien', 'Aucune']
-                        ]
-                    )
-                      .map(
-                        ([v, t]) =>
-                          `<option value="${v}"${x.val === v || (v === 'ok' && !(pct && x.reste) && x.val !== 'rien') ? ' selected' : ''}>${t}</option>`
-                      )
-                      .join('')}</select>` +
-                    `</label>${pct && x.reste && x.val !== 'rien' ? `<label><input type="checkbox" ${A} data-f="etiq"${x.etiq ? ' checked' : ''}> Écrire le libellé après chaque valeur (ex. « 57 % ciblés »)</label>` : ''}`
-                  : '')
-            )}`
+            (pct && (x.reste || x.paliers.length > 1)
+              ? sd(
+                  'sd:pi' + i + ':txt',
+                  'Texte et légende',
+                  `<label><input type="checkbox" ${A} data-f="leg"${x.leg ? ' checked' : ''}> Afficher la légende en haut des barres</label>` +
+                    (x.reste
+                      ? `<label>Légende de la couleur principale <input type="text" ${A} data-f="libOk" value="` +
+                        `${esc(x.libOk)}" placeholder="ex. atteints" style="max-width:140px"></label>` +
+                        `<label>Légende de la part non atteinte <input type="text" ${A} data-f="libReste" value="` +
+                        `${esc(x.libReste)}" placeholder="ex. restants" style="max-width:140px"></label>` +
+                        `<p class="vide note">Chaque légende écrite ajoute sa part sur chaque ligne (ex. « 57 % atteints · 43 % restants »). Sans légende, seul le résultat est écrit (« 57 % »).</p>`
+                      : '')
+                )
+              : '')
         );
       };
       let k = 0;
@@ -1284,9 +1295,9 @@ function blocIti() {
     ` +
     `${rangeeIti('Validation', 'iti_lib_valider', 'Valider l’itinéraire')}
     ` +
-    `${rangeeIti('Export court', 'iti_lib_exp1', 'Exporter la liste des étapes', 'iti_aff_exp1')}
+    `${rangeeIti('Export court', 'iti_lib_exp1', 'Exporter l’itinéraire', 'iti_aff_exp1')}
     ` +
-    `${rangeeIti('Export complet', 'iti_lib_exp2', 'Exporter les étapes et les fiches', 'iti_aff_exp2')}</section>
+    `${rangeeIti('Export complet', 'iti_lib_exp2', 'Exporter l’itinéraire et la fiche des points', 'iti_aff_exp2')}</section>
     <section>` +
     `<h3>Étapes</h3>
     <label><input type="checkbox" data-o="iti_niveau"` +
@@ -1295,12 +1306,45 @@ function blocIti() {
     <p class="vide note">Colonnes écrites sous le nom de chaque point dans les exports, sur une ligne séparées par « · ». Exemple : identifiant et adresse.</p>
     ` +
     `${optCase('iti_risque', 'Afficher l’étiquette de la règle d’affichage')}${blocListe('i')}</section>
+    ${blocEnrMission()}
     <section>` +
     `<details><summary>Avancé : service de calcul d’itinéraire</summary><label>Adresse du service de calcul d’itinéraire <input type="text" data-o="iti_url" value="` +
     `${esc(opt('iti_url', 'https://data.geopf.fr/navigation/itineraire'))}">` +
     `</label>
     <label>Ressource <input type="text" data-o="iti_resource" value="` +
     `${esc(opt('iti_resource', 'bdtopo-osrm'))}"></label></details></section>`
+  );
+}
+// Enregistrement des missions validées : une ligne par établissement dans la table choisie
+function blocEnrMission() {
+  const tn = opt('iti_enr_table', ''),
+    cT = tn ? colsDe(tn) : [],
+    selT = (o, vide) =>
+      selectHtml(
+        `data-o="${o}"`,
+        colsOpt(cT, c => libelT(tn, c)),
+        opt(o, ''),
+        vide
+      );
+  return (
+    `<section><h3>Enregistrer les missions validées</h3>
+    <p class="vide note">À chaque clic sur « Valider », une ligne par établissement de l’itinéraire est ajoutée dans la table choisie. ` +
+    `Ajoutez-y vous-même dans Grist les colonnes à remplir au retour (ex. case « Vu »). Les personnes sans droit de modification du document voient un message « mission non enregistrée ».</p>
+    ` +
+    lig(
+      'Table',
+      selectHtml('data-o="iti_enr_table" aria-label="Table des missions"', tabsOpt(), tn, 'Ne pas enregistrer'),
+      ' rg-lgl'
+    ) +
+    (tn
+      ? lig('Colonne à remplir', selT('iti_enr_siret', 'Choisir…'), ' rg-lgl') +
+        lig('avec la valeur de', selCol('data-o="iti_enr_src"', opt('iti_enr_src', ''), 'Nom du point'), ' rg-lgl') +
+        `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne de l’établissement y est reliée directement.</p>` +
+        lig('Date de validation', selT('iti_enr_date', 'Ne pas remplir'), ' rg-lgl') +
+        lig('Numéro d’étape', selT('iti_enr_ordre', 'Ne pas remplir'), ' rg-lgl') +
+        `<p class="vide note">Toutes les lignes d’une même validation reçoivent la même date et heure : une formule Grist peut s’en servir pour numéroter la mission.</p>`
+      : '') +
+    `</section>`
   );
 }
 // Tri de départ de la liste des points
@@ -1549,6 +1593,11 @@ const CLES_ONGLET = {
     'iti_titre',
     'iti_avert',
     'iti_avert_pied',
+    'iti_enr_table',
+    'iti_enr_siret',
+    'iti_enr_src',
+    'iti_enr_date',
+    'iti_enr_ordre',
     ...cleLib(['iti']),
     'ico_iti',
     'aide_iti'
@@ -1606,12 +1655,13 @@ function fermerReglages() {
   msgSig = '';
   planifierMessages();
 }
-function bandeau(texte, duree) {
-  // petit message d'information sur la carte (refus d'accès, etc.)
+function bandeau(texte, duree, style = 'urgent') {
+  // petit message d'information sur la carte (refus d'accès, mission enregistrée, etc.)
   fermerMessage();
-  msgEl.style.background = MSG_STYLES.urgent[0];
-  msgEl.style.color = MSG_STYLES.urgent[1];
-  msgEl.style.borderLeft = '5px solid ' + MSG_STYLES.urgent[1];
+  const [fond, coul] = MSG_STYLES[style] || MSG_STYLES.urgent;
+  msgEl.style.background = fond;
+  msgEl.style.color = coul;
+  msgEl.style.borderLeft = '5px solid ' + coul;
   msgEl.className = 'ouvert haut';
   msgEl.querySelector('.txt').textContent = texte;
   clearTimeout(msgFin);
@@ -2015,7 +2065,7 @@ modal.addEventListener('change', e => {
     opts[n] = v;
     construire();
     enregistrer();
-    if (n.endsWith('_coul_on')) dessiner();
+    if (n.endsWith('_coul_on') || n === 'iti_enr_table') dessiner(); // nouvelle table : ses colonnes sont proposées
     return;
   }
   const a = t.dataset.a;
@@ -2104,6 +2154,9 @@ modal.addEventListener('change', e => {
         f = t.dataset.f;
       if (f === 'afficherVide' || f === 'grpHide' || f === 'gs') lien[f] = t.checked;
       else if (f === 'max' || f === 'taille' || f === 'tailleTh') lien[f] = Math.max(0, +t.value || 0);
+      else if (f === 'nc-on' || f === 'vc-on')
+        lien[f.slice(0, 2)] = t.checked ? '#161616' : ''; // case cochée : noir, modifiable ensuite
+      else if (f === 'nc' || f === 'vc') lien[f] = hex(t.value) || '';
       else {
         lien[f] = t.value;
         if (f === 'table') {
@@ -2182,6 +2235,7 @@ modal.addEventListener('change', e => {
           X.cn = '';
           X.cv = '';
           X.grp = '';
+          X.fltCol = '';
         }
       }
       break;
@@ -2308,7 +2362,7 @@ modal.addEventListener('change', e => {
       a === 'pg-lien' ||
       a === 'pg-tri' ||
       (a === 'disp' && ['unif', 'sens'].includes(t.dataset.f)) ||
-      (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) ||
+      (a === 'pi' && ['forme', 'reste', 'grp', 'tab', 'cn', 'cv', 'flt'].includes(t.dataset.f)) ||
       (a === 'fl' && ['type', 'tous', 'bouton', 'fond-on', 'coul-on'].includes(t.dataset.f)) ||
       (a === 'st' && /-on$/.test(t.dataset.f)) ||
       (a === 'lie' && /-on$/.test(t.dataset.f)) ||
