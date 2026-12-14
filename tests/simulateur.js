@@ -87,7 +87,7 @@ function charger() {
       querySelector: () => element(),
       getElementById: id => els[id] || (els[id] = element()),
       createElement: () => element(),
-      body: { appendChild() {}, classList: { toggle() {} } },
+      body: { appendChild() {}, insertBefore() {}, classList: { toggle() {} } },
       addEventListener() {},
       execCommand: () => false
     };

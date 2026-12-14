@@ -518,9 +518,12 @@ async function itiCalculer(auto) {
   itiDessinerEnGardantLeFocus();
   if (!auto && itiRoute.getLayers().length) map.fitBounds(itiRoute.getBounds(), { padding: [50, 50] });
 }
-const itiImp = document.createElement('div');
+const itiImp = document.createElement('div'),
+  itiImpTete = document.createElement('div'); // titre de l'export, imprimé au-dessus de la carte
 itiImp.id = 'iti-print';
+itiImpTete.id = 'iti-print-tete';
 document.body.appendChild(itiImp);
+document.body.insertBefore(itiImpTete, document.getElementById('map'));
 function ficheOuverte(d) {
   return corpsFiche(d)
     .replace(/<div class="fp-outils">.*?<\/div>/s, '')
@@ -568,11 +571,14 @@ function itiFeuille(complete) {
         })
         .join('')
     : '';
-  const tot = iti.total ? ` · Total : ${fmtDist(iti.total.d)} · ${fmtDuree(iti.total.t)}` : '';
-  return (
-    `<h1>${esc(opt('iti_titre', 'Itinéraire'))}</h1><p class="ip-meta">${iti.mode === 'car' ? 'En voiture' : 'À pied'}${tot} · ` +
-    `${new Date().toLocaleDateString('fr-FR')}</p>${liste}${fiches}`
-  );
+  const tot = iti.total ? ` · Total : ${fmtDist(iti.total.d)} · ${fmtDuree(iti.total.t)}` : '',
+    nEt = stops.length;
+  return {
+    tete:
+      `<h1>${esc(opt('iti_titre', 'Itinéraire'))}</h1><p class="ip-meta">${nEt} étape${nEt > 1 ? 's' : ''} · ` +
+      `${iti.mode === 'car' ? 'En voiture' : 'À pied'}${tot} · ${new Date().toLocaleDateString('fr-FR')}</p>`,
+    corps: `<h2 class="ip-titre">Étapes</h2>${liste}${fiches}`
+  };
 }
 async function itiExporter(complete) {
   // le navigateur ouvre la fenêtre d'impression : choisir « Enregistrer au format PDF »
@@ -581,7 +587,9 @@ async function itiExporter(complete) {
     pts = [iti.depart, ...iti.ids.map(ptDe), iti.arrivee].filter(Boolean),
     cadre = L.latLngBounds(pts);
   if (itiRoute.getLayers().length) cadre.extend(itiRoute.getBounds());
-  itiImp.innerHTML = itiFeuille(complete);
+  const f = itiFeuille(complete);
+  itiImpTete.innerHTML = f.tete;
+  itiImp.innerHTML = f.corps;
   document.body.classList.add('imprime-iti');
   try {
     map.invalidateSize();
@@ -592,7 +600,7 @@ async function itiExporter(complete) {
     afficherMsg('Export impossible ici : ' + esc(e.message || e));
   } finally {
     document.body.classList.remove('imprime-iti');
-    itiImp.innerHTML = '';
+    itiImp.innerHTML = itiImpTete.innerHTML = '';
     map.invalidateSize();
     map.setView(c, z, { animate: false });
   }
