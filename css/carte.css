@@ -1342,47 +1342,7 @@ body.imprime-iti #map {
     margin: 0 0 6px;
   }
 }
-/* Police Marianne (réservée à l'État) : fournie localement (dossier lib/fonts) ou installée sur le poste */
-@font-face {
-  font-family: Marianne;
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  src:
-    local('Marianne'),
-    local('Marianne-Regular'),
-    url('../lib/fonts/Marianne-Regular.woff2') format('woff2');
-}
-@font-face {
-  font-family: Marianne;
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-  src:
-    local('Marianne Italic'),
-    local('Marianne-Regular_Italic'),
-    url('../lib/fonts/Marianne-Regular_Italic.woff2') format('woff2');
-}
-@font-face {
-  font-family: Marianne;
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  src:
-    local('Marianne Bold'),
-    local('Marianne-Bold'),
-    url('../lib/fonts/Marianne-Bold.woff2') format('woff2');
-}
-@font-face {
-  font-family: Marianne;
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-  src:
-    local('Marianne Bold Italic'),
-    local('Marianne-Bold_Italic'),
-    url('../lib/fonts/Marianne-Bold_Italic.woff2') format('woff2');
-}
+/* Police Marianne (réservée à l'État) : utilisée si elle est installée sur le poste, sinon Arial */
 body,
 .leaflet-container,
 .leaflet-popup-content-wrapper,
