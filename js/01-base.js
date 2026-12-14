@@ -182,27 +182,25 @@ const ZONES = {
   bc: 'Bas au centre',
   bd: 'Bas à droite'
 };
-// Style du titre : le même pour tous les panneaux (reprend celui du premier panneau des anciennes configurations) ; bordure commune des panneaux (reprend celle du premier panneau des anciennes configurations) — sens : h = côte à côte, v = les uns sous les autres
-const nDisp = (d, e0) => {
+// Disposition des panneaux, bordure et style du titre communs à tous — sens : h = côte à côte, v = les uns sous les autres
+const nDisp = d => {
   d = d || {};
-  e0 = e0 || {};
-  const eb = d.borde !== undefined ? d.borde : e0.borde;
   return {
     sens: d.sens === 'v' ? 'v' : 'h',
     pos: ZONES[d.pos] ? d.pos : 'hg',
     unif: d.unif === true,
     uw: borne(d.uw, 60, 600),
     uh: borne(d.uh, 24, 200),
-    bordc: hex(d.bordc !== undefined ? d.bordc : e0.bordc),
-    borde: borne(eb === undefined ? 1 : +eb || 0, 0, 6),
+    bordc: hex(d.bordc),
+    borde: borne(d.borde === undefined ? 1 : +d.borde || 0, 0, 6),
     bh: d.bh !== false,
     bd: d.bd !== false,
     bb: d.bb !== false,
     bg: d.bg !== false,
-    tTaille: borne(+(d.tTaille !== undefined ? d.tTaille : e0.tTaille) || 0, 0, 40),
-    tGras: (d.tGras !== undefined ? d.tGras : e0.tGras) !== false,
-    tItal: (d.tItal !== undefined ? d.tItal : e0.tItal) === true,
-    tCoul: hex(d.tCoul !== undefined ? d.tCoul : e0.tCoul)
+    tTaille: borne(+d.tTaille || 0, 0, 40),
+    tGras: d.tGras !== false,
+    tItal: d.tItal === true,
+    tCoul: hex(d.tCoul)
   };
 };
 const borne = (v, mn, mx) => (+v ? Math.max(mn, Math.min(mx, +v)) : 0); // 0 = automatique
@@ -373,7 +371,7 @@ const nLie = l => {
     cle: String(l.cle || ''),
     cle2: String(l.cle2 || ''),
     cols: (l.cols || []).map(x => ({ c: String((x && x.c) || ''), nom: String((x && x.nom) || '') })),
-    triCol: String(l.triCol || l.dateCol || ''),
+    triCol: String(l.triCol || ''),
     triDir: l.triDir === 'asc' ? 'asc' : 'desc',
     max: borne(+l.max || 0, 0, 200),
     afficherVide: l.afficherVide !== false,
@@ -467,7 +465,7 @@ const nInd = i => {
     libReste: String(i.libReste || ''),
     paliers: pal
   };
-  r.cv = String(i.cv || (Array.isArray(i.cvs) ? i.cvs[0] : '') || ''); // une colonne de valeur (les anciennes configurations à plusieurs colonnes gardent la première)
+  r.cv = String(i.cv || '');
   return r;
 };
 const LIEN_DEF = 'Voir sur la carte'; // texte du lien sous chaque barre par défaut ; vide = pas de lien
@@ -485,21 +483,10 @@ const nPage = (g, i) => (
 ); // une page = un bouton du panneau ; ses éléments sont des barres ou un tableau
 const nProg = p => {
   p = p || {};
-  let pages = Array.isArray(p.pages) ? p.pages.map(nPage) : [];
-  // Anciens réglages : un groupe d'indicateurs devient une page
-  if (!pages.length && Array.isArray(p.inds) && p.inds.length) {
-    const m = new Map();
-    p.inds.forEach(x => {
-      const n = String(x.vue || '').trim() || 'Page 1';
-      if (!m.has(n)) m.set(n, []);
-      m.get(n).push(x);
-    });
-    pages = [...m].map(([nom, elts], i) => nPage({ nom, elts }, i));
-  }
   const r = {
-    pages,
+    pages: Array.isArray(p.pages) ? p.pages.map(nPage) : [],
     tri: ['nom', 'asc', 'desc'].includes(p.tri) ? p.tri : 'nom',
-    masq: p.masq !== false || p.masqVide !== false,
+    masq: p.masq !== false,
     masqZero: p.masqZero === true,
     lien: typeof p.lien === 'string' ? p.lien.slice(0, 120) : LIEN_DEF,
     lienPos: p.lienPos === 'd' ? 'd' : 'g'
@@ -526,7 +513,7 @@ const norm = c => {
     defaut: nDef(c.defaut),
     entetes: { popup: nEnt((c.entetes || {}).popup), fiche: nEnt((c.entetes || {}).fiche) },
     encarts: normEncarts(c.encarts),
-    disposition: nDisp(c.disposition, (c.encarts || [])[0]),
+    disposition: nDisp(c.disposition),
     listeAvecFiltres: c.listeAvecFiltres !== false,
     barre: nBarre(c.barre),
     message: nMsg(c.message),

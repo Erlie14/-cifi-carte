@@ -111,10 +111,15 @@ const COMPLETE = {
   ],
   recherche: { cols: [{ c: 'Type', nom: '' }], mode: 'choix' },
   prog: {
-    inds: [
-      { nom: 'a', mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
-      { mode: 'part', cond: { c: 'Statut', op: '=', v: 'x' }, base: { on: true, c: 'Type', op: '=', v: 'y' } },
-      { mode: 'moyenne', col: 'Date' }
+    pages: [
+      {
+        nom: 'Page 1',
+        elts: [
+          { nom: 'a', mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
+          { mode: 'part', cond: { c: 'Statut', op: '=', v: 'x' }, base: { on: true, c: 'Type', op: '=', v: 'y' } },
+          { mode: 'moyenne', col: 'Date' }
+        ]
+      }
     ]
   },
   sections: [
@@ -129,7 +134,7 @@ const COMPLETE = {
       nom: 'Lié',
       type: 'lie',
       o: true,
-      lie: { table: 'T2', cle: 'Type', cols: [{ c: 'Nom' }, { c: '' }], grp: '__annee', dateCol: 'Date' }
+      lie: { table: 'T2', cle: 'Type', cols: [{ c: 'Nom' }, { c: '' }], grp: '__annee', triCol: 'Date' }
     }
   ]
 };
@@ -512,9 +517,14 @@ console.log('5. Ouverture de la configuration');
           ],
           messages: [{ texte: PIEGE, actif: true }],
           prog: {
-            inds: [
-              { nom: PIEGE, mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
-              { nom: PIEGE + '2', mode: 'moyenne', col: 'Date' }
+            pages: [
+              {
+                nom: 'Page 1',
+                elts: [
+                  { nom: PIEGE, mode: 'ratio', grp: 'Type', num: 'Statut', den: 'Statut' },
+                  { nom: PIEGE + '2', mode: 'moyenne', col: 'Date' }
+                ]
+              }
             ]
           },
           sections: [
@@ -840,6 +850,10 @@ console.log('5. Ouverture de la configuration');
       T.iti.ids = [];
       T.setOpts({});
     }
+    ok(
+      T.norm({ prog: { masq: false } }).prog.masq === false && T.norm({}).prog.masq === true,
+      'Suivi : la case « Lignes incomplètes » décochée reste décochée'
+    );
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),
