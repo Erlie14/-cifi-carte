@@ -804,6 +804,42 @@ console.log('5. Ouverture de la configuration');
         'tableau lié : couleur du champ et de la valeur, seulement une vraie couleur'
       );
     }
+    // Mission validée : une ligne par établissement dans la table choisie, seulement si elle est réglée
+    {
+      T.labelsT.Missions = { Siret: 'Siret', Quand: 'Quand', Ordre: 'Ordre' };
+      T.typesT.Missions = { Siret: 'Text', Quand: 'DateTime:Europe/Paris', Ordre: 'Int' };
+      const ids = [...T.marq.keys()].slice(0, 2);
+      T.iti.ids = ids.slice();
+      globalThis.__actions = [];
+      T.setOpts({});
+      await T.itiEnregistrer();
+      ok(globalThis.__actions.length === 0, 'mission validée : rien n’est écrit tant qu’aucune table n’est choisie');
+      T.setOpts({ iti_enr_table: 'Missions', iti_enr_siret: 'Siret', iti_enr_date: 'Quand', iti_enr_ordre: 'Ordre' });
+      await T.itiEnregistrer();
+      const [[act, tab, rid, champs]] = globalThis.__actions[0] || [[]];
+      ok(
+        act === 'BulkAddRecord' &&
+          tab === 'Missions' &&
+          rid.length === 2 &&
+          JSON.stringify(champs.Siret) === JSON.stringify(ids.map(i => T.marq.get(i)._cifi.nom)) &&
+          champs.Quand[0] === champs.Quand[1] &&
+          JSON.stringify(champs.Ordre) === '[1,2]',
+        'mission validée : une ligne par établissement, même date de validation, numéro d’étape'
+      );
+      globalThis.__refus = true;
+      await T.itiEnregistrer();
+      ok(/non enregistrée/.test(T.msgTxt), 'écriture refusée par Grist : message « mission non enregistrée »');
+      T.setOpts({ iti_enr_table: 'Inconnue', iti_enr_siret: 'Siret' });
+      globalThis.__actions = [];
+      await T.itiEnregistrer();
+      ok(globalThis.__actions.length === 0, 'table des missions supprimée : aucune écriture');
+      delete globalThis.__refus;
+      delete globalThis.__actions;
+      delete T.labelsT.Missions;
+      delete T.typesT.Missions;
+      T.iti.ids = [];
+      T.setOpts({});
+    }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),

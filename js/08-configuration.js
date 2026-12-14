@@ -1301,12 +1301,45 @@ function blocIti() {
     <p class="vide note">Colonnes écrites sous le nom de chaque point dans les exports, sur une ligne séparées par « · ». Exemple : identifiant et adresse.</p>
     ` +
     `${optCase('iti_risque', 'Afficher l’étiquette de la règle d’affichage')}${blocListe('i')}</section>
+    ${blocEnrMission()}
     <section>` +
     `<details><summary>Avancé : service de calcul d’itinéraire</summary><label>Adresse du service de calcul d’itinéraire <input type="text" data-o="iti_url" value="` +
     `${esc(opt('iti_url', 'https://data.geopf.fr/navigation/itineraire'))}">` +
     `</label>
     <label>Ressource <input type="text" data-o="iti_resource" value="` +
     `${esc(opt('iti_resource', 'bdtopo-osrm'))}"></label></details></section>`
+  );
+}
+// Enregistrement des missions validées : une ligne par établissement dans la table choisie
+function blocEnrMission() {
+  const tn = opt('iti_enr_table', ''),
+    cT = tn ? colsDe(tn) : [],
+    selT = (o, vide) =>
+      selectHtml(
+        `data-o="${o}"`,
+        colsOpt(cT, c => libelT(tn, c)),
+        opt(o, ''),
+        vide
+      );
+  return (
+    `<section><h3>Enregistrer les missions validées</h3>
+    <p class="vide note">À chaque clic sur « Valider », une ligne par établissement de l’itinéraire est ajoutée dans la table choisie. ` +
+    `Ajoutez-y vous-même dans Grist les colonnes à remplir au retour (ex. case « Vu »). Les personnes sans droit de modification du document voient un message « mission non enregistrée ».</p>
+    ` +
+    lig(
+      'Table',
+      selectHtml('data-o="iti_enr_table" aria-label="Table des missions"', tabsOpt(), tn, 'Ne pas enregistrer'),
+      ' rg-lgl'
+    ) +
+    (tn
+      ? lig('Colonne à remplir', selT('iti_enr_siret', 'Choisir…'), ' rg-lgl') +
+        lig('avec la valeur de', selCol('data-o="iti_enr_src"', opt('iti_enr_src', ''), 'Nom du point'), ' rg-lgl') +
+        `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne de l’établissement y est reliée directement.</p>` +
+        lig('Date de validation', selT('iti_enr_date', 'Ne pas remplir'), ' rg-lgl') +
+        lig('Numéro d’étape', selT('iti_enr_ordre', 'Ne pas remplir'), ' rg-lgl') +
+        `<p class="vide note">Toutes les lignes d’une même validation reçoivent la même date et heure : une formule Grist peut s’en servir pour numéroter la mission.</p>`
+      : '') +
+    `</section>`
   );
 }
 // Tri de départ de la liste des points
@@ -1555,6 +1588,11 @@ const CLES_ONGLET = {
     'iti_titre',
     'iti_avert',
     'iti_avert_pied',
+    'iti_enr_table',
+    'iti_enr_siret',
+    'iti_enr_src',
+    'iti_enr_date',
+    'iti_enr_ordre',
     ...cleLib(['iti']),
     'ico_iti',
     'aide_iti'
@@ -1612,12 +1650,13 @@ function fermerReglages() {
   msgSig = '';
   planifierMessages();
 }
-function bandeau(texte, duree) {
-  // petit message d'information sur la carte (refus d'accès, etc.)
+function bandeau(texte, duree, style = 'urgent') {
+  // petit message d'information sur la carte (refus d'accès, mission enregistrée, etc.)
   fermerMessage();
-  msgEl.style.background = MSG_STYLES.urgent[0];
-  msgEl.style.color = MSG_STYLES.urgent[1];
-  msgEl.style.borderLeft = '5px solid ' + MSG_STYLES.urgent[1];
+  const [fond, coul] = MSG_STYLES[style] || MSG_STYLES.urgent;
+  msgEl.style.background = fond;
+  msgEl.style.color = coul;
+  msgEl.style.borderLeft = '5px solid ' + coul;
   msgEl.className = 'ouvert haut';
   msgEl.querySelector('.txt').textContent = texte;
   clearTimeout(msgFin);
@@ -2021,7 +2060,7 @@ modal.addEventListener('change', e => {
     opts[n] = v;
     construire();
     enregistrer();
-    if (n.endsWith('_coul_on')) dessiner();
+    if (n.endsWith('_coul_on') || n === 'iti_enr_table') dessiner(); // nouvelle table : ses colonnes sont proposées
     return;
   }
   const a = t.dataset.a;
