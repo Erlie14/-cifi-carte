@@ -1,5 +1,5 @@
 // Constantes, outils de mise en forme, lecture et normalisation de la configuration, règles d'affichage des points.
-const VERSION = '237';
+const VERSION = '238';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond', 'goutte', 'carre', 'losange', 'triangle'],
   FORMES_LIB = { rond: 'Rond', goutte: 'Goutte', carre: 'Carré', losange: 'Losange', triangle: 'Triangle' };
@@ -361,7 +361,9 @@ const ELT_STYLES = { liste: ['liste'] };
 // Style du champ (en-tête) et de la valeur d'un tableau
 const nStyT = l => ({
   nf: ['n', 'g', 'i', 'gi'].includes(l.nf) ? l.nf : '',
-  vf: ['n', 'g', 'i', 'gi'].includes(l.vf) ? l.vf : ''
+  vf: ['n', 'g', 'i', 'gi'].includes(l.vf) ? l.vf : '',
+  nc: hex(l.nc) || '', // couleur du champ ; vide = couleur par défaut
+  vc: hex(l.vc) || '' // couleur de la valeur
 });
 const nLie = l => {
   l = l || {};

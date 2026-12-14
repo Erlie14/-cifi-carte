@@ -796,6 +796,14 @@ console.log('5. Ouverture de la configuration');
         'Suivi : texte du lien propre à chaque page (vide = texte général), longueur limitée'
       );
     }
+    {
+      const li = T.norm({ sections: [{ type: 'lie', lie: { nc: '#000091', vc: 'red;background:url(x)' } }] })
+        .sections[0].lie;
+      ok(
+        li.nc === '#000091' && li.vc === '',
+        'tableau lié : couleur du champ et de la valeur, seulement une vraie couleur'
+      );
+    }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),

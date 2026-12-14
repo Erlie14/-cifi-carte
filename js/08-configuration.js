@@ -182,10 +182,16 @@ function bilanLie(sec) {
 }
 const blocStyleTab = (o, A) => {
   // champ (en-têtes) et valeur d'un tableau : taille et style ; A(f) = attributs du réglage f
-  const ligne = (titre, ft, ff) =>
+  const ligne = (titre, ft, ff, fc) =>
     `<div class="rg-sous">${titre}</div>${lig('Taille', `<input type="number" min="8" max="30" ${A(ft)} value="${o[ft] || ''}" placeholder="auto" style="width:80px"> px`, ' rg-lgl')}` +
-    `${lig('Style', selectHtml(A(ff), [['', 'Par défaut'], ...FONTES], o[ff] || ''), ' rg-lgl')}`;
-  return ligne('Style du champ (en-têtes)', 'tailleTh', 'nf') + ligne('Style de la valeur', 'taille', 'vf');
+    `${lig('Style', selectHtml(A(ff), [['', 'Par défaut'], ...FONTES], o[ff] || ''), ' rg-lgl')}` +
+    lig(
+      'Couleur',
+      `<label><input type="checkbox" ${A(fc + '-on')}${o[fc] ? ' checked' : ''}> Choisir</label>` +
+        `${o[fc] ? `<input type="color" ${A(fc)} value="${o[fc]}" aria-label="Couleur">` : ''}`,
+      ' rg-lgl'
+    );
+  return ligne('Style du champ (en-têtes)', 'tailleTh', 'nf', 'nc') + ligne('Style de la valeur', 'taille', 'vf', 'vc');
 };
 // Liste « Classer par » d'un tableau lié : aucun regroupement, année de la colonne de tri (si c'est une date), ou une colonne
 function selectGroupe(lien, A, cT) {
@@ -2104,6 +2110,9 @@ modal.addEventListener('change', e => {
         f = t.dataset.f;
       if (f === 'afficherVide' || f === 'grpHide' || f === 'gs') lien[f] = t.checked;
       else if (f === 'max' || f === 'taille' || f === 'tailleTh') lien[f] = Math.max(0, +t.value || 0);
+      else if (f === 'nc-on' || f === 'vc-on')
+        lien[f.slice(0, 2)] = t.checked ? '#161616' : ''; // case cochée : noir, modifiable ensuite
+      else if (f === 'nc' || f === 'vc') lien[f] = hex(t.value) || '';
       else {
         lien[f] = t.value;
         if (f === 'table') {

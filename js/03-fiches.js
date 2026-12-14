@@ -264,7 +264,9 @@ const styleTab = o => {
     o.taille && `font-size:${o.taille}px`,
     o.tailleTh && `--th:${o.tailleTh}px`,
     ...v('th', o.nf),
-    ...v('td', o.vf)
+    ...v('td', o.vf),
+    o.nc && `--th-c:${o.nc}`,
+    o.vc && `--td-c:${o.vc}`
   ]
     .filter(Boolean)
     .join(';');
