@@ -125,7 +125,7 @@ function progBarres(I, P, lien = P.lien) {
   return {
     gc: I.grp,
     html:
-      `${I.texte ? `<p class="vide note nh">${esc(I.texte)}</p>` : ''}${sel && sel.length ? `<p class="vide note nh">Filtre : ${esc(sel.join(', '))}</p>` : ''}${leg}${legR}
+      `${I.texte ? `<p class="note nh">${esc(I.texte)}</p>` : ''}${sel && sel.length ? `<p class="vide note nh">Filtre : ${esc(sel.join(', '))}</p>` : ''}${leg}${legR}
     ` + `${rows.map(ligne).join('') || '<p class="vide">Aucune donnée.</p>'}`
   };
 }
