@@ -9,25 +9,20 @@ Le dossier ne contient **aucune donnée** : uniquement des fichiers statiques (H
 ## Partie 1 – Pour la personne qui publie (service informatique)
 
 ### Contenu du dossier
+Classé par ordre d'importance :
 ```
 cifi-carte/
-├── index.html               ← le widget (page d'entrée)
-├── css/carte.css            ← styles du widget
-├── js/                      ← code du widget (8 fichiers, voir partie 3)
-├── lib/                     ← bibliothèques Leaflet (à remplir, étape 1)
-├── telecharger-libs.ps1     ← script Windows
-├── telecharger-libs.sh      ← script Linux / Mac
-├── LISEZMOI.md
-└── tests/                   ← vérifications automatiques (non nécessaires à la publication)
+├── index.html      ← 1. le widget (page d'entrée, l'adresse à donner à Grist)
+├── js/             ← 2. code du widget (8 fichiers, voir partie 3)
+├── css/carte.css   ← 3. styles du widget
+├── lib/            ← 4. bibliothèques Leaflet et API Grist (copies locales, déjà fournies)
+├── LISEZMOI.md     ← 5. ce document
+└── tests/          ← 6. outils de relecture : vérifications automatiques et réglages Prettier
+                         (non nécessaires à la publication)
 ```
 
-### Étape 1 – Remplir le dossier `lib` (une seule fois)
-Sur un poste avec accès Internet :
-- **Windows** : clic droit sur `telecharger-libs.ps1` > « Exécuter avec PowerShell ».
-- **Linux / Mac** : `./telecharger-libs.sh`
-
-Le script télécharge Leaflet 1.9.4 et Leaflet.markercluster 1.5.3 depuis unpkg.com. Après exécution, `lib/` contient 3 fichiers CSS, 2 fichiers JS et un sous-dossier `images/` (5 images).
-Si le poste n'a pas Internet, récupérez ces mêmes fichiers ailleurs et copiez-les à la main dans `lib/` avec les mêmes noms.
+### Étape 1 – Le dossier `lib`
+`lib/` contient déjà Leaflet 1.9.4, Leaflet.markercluster 1.5.3 (3 fichiers CSS, 2 fichiers JS, un sous-dossier `images/`) et une copie de secours de `grist-plugin-api.js`. Il n'y a rien à télécharger.
 
 ### Étape 2 – Publier le dossier en HTTPS
 Déposez tout le dossier `cifi-carte` sur un espace qui sert des pages web statiques (serveur interne, forge avec pages web, GitHub Pages…). Notez l'adresse finale, par exemple :
@@ -64,7 +59,7 @@ Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les u
 ### En cas de problème
 | Constat | Cause probable |
 |---|---|
-| Le widget reste blanc | L'adresse est incorrecte, ou le dossier `lib` est vide ou mal publié |
+| Le widget reste blanc | L'adresse est incorrecte, ou les dossiers `js`, `css` ou `lib` sont mal publiés |
 | Message « Associez les colonnes » | Les colonnes nom, latitude, longitude ne sont pas encore choisies |
 | Fond de carte gris | `data.geopf.fr` est bloqué sur le réseau |
 | Aucun point | Latitude et longitude vides, ou inversées, ou au mauvais format (texte avec virgule) |
@@ -95,15 +90,15 @@ Points d'attention pour la relecture :
 ### Version
 À chaque nouvelle version, augmentez `VERSION` dans `js/01-base.js` **et** le `?v=` des liens de `index.html` (même numéro), pour que les navigateurs ne gardent pas d'anciens fichiers en cache. Les vérifications automatiques contrôlent que les deux numéros sont égaux.
 
-### Mise en forme
-Le code est mis en forme avec [Prettier](https://prettier.io) (réglages dans `.prettierrc.json`) :
-```
-npx prettier --write "js/*.js" "css/*.css" "tests/*.js"
-```
-
 ### Vérifications automatiques
 Avant de publier une nouvelle version, lancez les vérifications (Node 18 ou plus récent, aucune installation nécessaire) :
 ```
 node tests/verifier.js
 ```
 Elles font tourner le widget sans navigateur, essaient chaque réglage de la configuration, l'itinéraire, et vérifient qu'aucun texte venant des données n'est interprété comme du code. Après un changement voulu du comportement de la configuration, enregistrez la nouvelle référence avec `node tests/verifier.js --maj`.
+
+### Mise en forme
+Le code est mis en forme avec [Prettier](https://prettier.io) (réglages dans `tests/.prettierrc.json`) :
+```
+npx prettier --config tests/.prettierrc.json --write "js/*.js" "css/*.css" "tests/*.js"
+```
