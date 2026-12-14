@@ -15,7 +15,7 @@ const EXPOSE = `;let _enr; globalThis.__t = { norm, dessiner, construire, modal,
   get cfg() { return cfg; }, get opts() { return opts; }, setCfg(c) { cfg = c; },
   fichier, ouvrirFiche, get marq() { return marqueurs; }, get fichePanel() { return panneau.innerHTML; },
   dansCommune, setZone(z) { communeZone = z; }, icone, caseG, typesT, stylesT, filtreSel, filtresBloc, setFiltres(d) { filtresDefs = d; }, get raz() { return document.getElementById('flt-raz'); }, majCluster, ouvrirProg, appliquerFiltres, majListe, majLegende, majSug, progDessiner, dessinerBarre, afficherMsg, setRech(v) { recherche = v; },
-  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, fmtDate, setItiOrdre(v) { itiOrdre = v; }, get ouvert() { return modal.classList.contains('ouvert'); },
+  demanderConfig, fermerReglages, iti, itiPanel, itiChercherAdresse, itiDessiner, itiAvert, itiOptimiserCalc, fmtDate, setItiOrdre(v) { itiOrdre = v; }, sauverFiltres, restaurerFiltres, defAppliques, memoFiltres(r, t) { const av = [filtresRestaures, tid]; filtresRestaures = r; tid = t; return av; }, get ouvert() { return modal.classList.contains('ouvert'); },
   coupeSauvegarde() { _enr = enregistrer; enregistrer = () => {}; }, rendSauvegarde() { if (_enr) enregistrer = _enr; }, get html() { return modal.innerHTML; } };`;
 
 function proxyPermissif() {
@@ -204,7 +204,10 @@ function charger() {
     { innerWidth: 1000, innerHeight: 700, print() {} },
     () => {},
     (...a) => (globalThis.__fetch || (() => Promise.resolve({ ok: false })))(...a),
-    { getItem: () => null, setItem() {} }
+    {
+      getItem: k => (globalThis.__stockage && globalThis.__stockage.has(k) ? globalThis.__stockage.get(k) : null),
+      setItem: (k, v) => globalThis.__stockage && globalThis.__stockage.set(k, String(v))
+    }
   );
   return { T: globalThis.__t, rappels };
 }

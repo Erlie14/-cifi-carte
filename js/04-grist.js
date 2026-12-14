@@ -149,6 +149,7 @@ async function chargerLiees(manquantes) {
 async function chargerTable() {
   try {
     if (!tid) tid = await grist.selectedTable.getTableId();
+    if (!docNom && grist.docApi.getDocName) docNom = await grist.docApi.getDocName().catch(() => '');
     const t = await grist.docApi.fetchTable(tid),
       cols = Object.keys(t).filter(k => k !== 'id' && k !== 'manualSort' && !k.startsWith('gristHelper_')),
       m = new Map();
@@ -309,6 +310,7 @@ function construire() {
       f.type === 'oui' || f.type === 'curseur' ? 0 : valsDe(f.c)
     ])
   );
+  restaurerFiltres(); // la première fois : filtres laissés par la personne lors de sa dernière visite de la page
   Object.keys(filtreSel).forEach(c => {
     const df = filtresDefs.find(f => f.c === c);
     if (!df) delete filtreSel[c];

@@ -1107,6 +1107,33 @@ function ordreValeurs(c, vs) {
   });
 }
 const defAppliques = new Set(); // filtres « oui » cochés au départ, appliqués une seule fois (la personne peut ensuite les décocher)
+// Les filtres choisis sont gardés tant que l'onglet Grist reste ouvert : en revenant sur la page du widget, la personne
+// les retrouve. Ils sont propres à chaque personne (dans son navigateur, jamais dans le document Grist).
+let docNom = '',
+  filtresRestaures = false;
+const cleFiltres = () => 'cifi-filtres:' + docNom + ':' + tid;
+function sauverFiltres() {
+  if (!filtresRestaures) return;
+  const e = progSauve || { sel: filtreSel, def: [...defAppliques] }; // pendant « Voir sur la carte » : les filtres d'avant
+  try {
+    sessionStorage.setItem(cleFiltres(), JSON.stringify({ sel: e.sel, def: e.def }));
+  } catch (er) {
+    /* stockage indisponible : les filtres ne seront simplement pas gardés */
+  }
+}
+function restaurerFiltres() {
+  if (filtresRestaures || !tid) return;
+  filtresRestaures = true;
+  try {
+    const e = JSON.parse(sessionStorage.getItem(cleFiltres()) || 'null');
+    if (!e || !e.sel || typeof e.sel !== 'object' || !Array.isArray(e.def)) return;
+    for (const [c, v] of Object.entries(e.sel))
+      if (c !== '__proto__' && Array.isArray(v)) filtreSel[c] = v.filter(x => typeof x === 'string');
+    e.def.forEach(c => typeof c === 'string' && defAppliques.add(c));
+  } catch (er) {
+    /* rien de lisible : filtres de départ */
+  }
+}
 const filtresModifies = () =>
   Object.keys(filtreSel).some(
     c => !filtresDefs.some(f => f.c === c && f.type === 'oui' && f.def) && (filtreSel[c] || []).length > 0
@@ -1188,6 +1215,7 @@ function appliquerFiltres() {
       : '');
   nbVis = n;
   nbTot = marqueurs.size;
+  sauverFiltres();
   majTitres();
   majListe();
   if (progOuvert) progDessiner();

@@ -54,6 +54,7 @@ Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les u
 ### Astuces
 - Pour relier la carte à une fiche détaillée : sur le widget carte, utilisez « Sélectionner par » avec l'autre widget. Un clic sur un point sélectionne alors la ligne correspondante.
 - Les colonnes affichées dans le popup et la fiche se choisissent dans la configuration (onglet « Popup et fiche »).
+- Les filtres choisis sont gardés tant que l'onglet Grist reste ouvert : on peut aller sur une autre page du document et revenir sans les perdre. Ils sont propres à chaque personne et ne modifient pas le document ; « Réinitialiser les filtres » revient aux filtres de départ.
 - Les points sans latitude/longitude valides ne s'affichent pas ; leur nombre est indiqué en haut à gauche.
 
 ### En cas de problème
