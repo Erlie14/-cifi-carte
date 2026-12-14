@@ -5,6 +5,7 @@
   --paper: #fff;
   --line: #ddd;
   --accent: #000091;
+  --larg-cfg: min(480px, 100vw);
 }
 html,
 body {
@@ -149,6 +150,7 @@ summary:focus-visible {
 }
 .cifi-popup .leaflet-popup-content {
   margin: 0;
+  width: var(--larg-popup, 300px) !important;
 }
 .fiche header {
   padding: 12px 14px 10px;
@@ -170,6 +172,7 @@ summary:focus-visible {
 }
 .fiche .corps {
   overflow: auto;
+  max-height: var(--haut-popup, 260px);
 }
 .fiche details {
   border-top: 1px solid var(--line);
@@ -239,6 +242,7 @@ summary:focus-visible {
   transition:
     transform 0.2s ease,
     visibility 0.2s;
+  width: min(var(--larg-fiche, 400px), 100%);
 }
 #fiche-panel.ouvert {
   transform: none;
@@ -254,6 +258,7 @@ summary:focus-visible {
 .fp-tete h2 {
   margin: 0 0 8px;
   line-height: 1.3;
+  font-size: calc(var(--fs-fiche, 14px) + 4px);
 }
 .fp-tete .niv {
   display: inline-block;
@@ -289,6 +294,7 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: minmax(100px, var(--larg-noms, 38%)) minmax(0, 1fr);
   gap: 10px 12px;
+  font-size: var(--fs-fiche, 14px);
 }
 .fp-corps dt {
   color: var(--muted);
@@ -434,6 +440,10 @@ dd.i {
 }
 .rg-corps li {
   font-size: 13px;
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
 }
 .rg-corps button,
 .rg-tete button {
@@ -706,6 +716,8 @@ dd.i {
   border-bottom: 1px solid #eee;
   cursor: pointer;
   color: var(--ink);
+  white-space: normal;
+  text-align: left;
 }
 #liste button:hover {
   background: #f6f6f6;
@@ -725,6 +737,9 @@ dd.i {
   text-align: center;
   font-size: 15px;
   line-height: 1;
+  width: 28px;
+  display: flex;
+  justify-content: center;
 }
 .rg-ver {
   font-size: 11px;
@@ -798,12 +813,6 @@ dd.i {
   font-size: 12px;
   color: var(--muted);
   margin: 0 10px 0 auto;
-}
-.fp-corps dl {
-  font-size: var(--fs-fiche, 14px);
-}
-.fp-tete h2 {
-  font-size: calc(var(--fs-fiche, 14px) + 4px);
 }
 dt.i {
   font-style: italic;
@@ -881,11 +890,6 @@ dt.i {
 #commune-res small {
   color: var(--muted);
 }
-.legend .sw {
-  width: 28px;
-  display: flex;
-  justify-content: center;
-}
 .legend .sw .pin {
   flex: none;
   border-width: 2px;
@@ -932,6 +936,7 @@ details.regle[open] > summary::before {
 .rg-btns {
   display: flex;
   gap: 4px;
+  flex: none;
 }
 .rg-corps-r {
   padding: 0 12px 12px;
@@ -1193,6 +1198,12 @@ table.mini.vert td {
 }
 .iti-val {
   font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: #fafafa;
 }
 .iti-val > span.iti-poi.iti-edit {
   flex: none !important;
@@ -1336,6 +1347,8 @@ body.imprime-iti #map {
   }
   #iti-print .ip-fiche-tete {
     break-after: avoid; /* l'en-tête n'est jamais seul en bas de page */
+    padding: 12px 16px 10px 52px;
+    margin-bottom: 10px;
   }
   #iti-print details.theme {
     break-inside: avoid; /* une section entière sur la même page quand elle y tient */
@@ -1388,10 +1401,6 @@ body.imprime-iti #map {
   }
   #iti-print .fiche {
     width: auto;
-  }
-  #iti-print .ip-fiche-tete {
-    padding: 12px 16px 10px 52px;
-    margin-bottom: 10px;
   }
   #iti-print .ip-fiche-tete .ip-n {
     position: absolute;
@@ -1951,15 +1960,6 @@ button.enc-t {
   height: 100%;
   border-radius: 0;
 }
-.cifi-popup .leaflet-popup-content {
-  width: var(--larg-popup, 300px) !important;
-}
-.fiche .corps {
-  max-height: var(--haut-popup, 260px);
-}
-#fiche-panel {
-  width: min(var(--larg-fiche, 400px), 100%);
-}
 #legende,
 #legende button {
   font-size: var(--fs-legende, 13px);
@@ -1994,10 +1994,6 @@ button.enc-t {
 #liste,
 #liste button {
   overflow-x: hidden;
-}
-#liste button {
-  white-space: normal;
-  text-align: left;
 }
 .b-q {
   display: flex;
@@ -2112,25 +2108,32 @@ button.enc-t {
 }
 .mini-wrap {
   overflow-x: auto;
+  padding: 0 6px 8px;
 }
 table.mini {
   border-collapse: collapse;
   width: 100%;
+  font-size: calc(var(--fs-fiche, 14px) - 1px);
 }
 .mini th {
   background: #f6f6f6;
   text-align: left;
   border-bottom: 1px solid var(--line);
+  white-space: normal;
+  font-size: var(--th, inherit);
+  font-weight: var(--th-w, 600);
+  font-style: var(--th-i, normal);
+  color: var(--th-c, inherit);
 }
 .mini td {
   border-bottom: 1px solid #eee;
   vertical-align: top;
+  font-weight: var(--td-w, inherit);
+  font-style: var(--td-i, normal);
+  color: var(--td-c, inherit);
 }
 .mini tr:last-child td {
   border-bottom: 0;
-}
-:root {
-  --larg-cfg: min(480px, 100vw);
 }
 #reglages .rg-boite {
   pointer-events: auto;
@@ -2228,6 +2231,8 @@ details.regle > summary .res.warn {
   border: 1px solid var(--line);
   border-radius: 0;
   background: #fff;
+  padding: 6px 8px;
+  margin-top: 6px;
 }
 .rg-ajout-zone {
   margin-top: 12px;
@@ -2252,12 +2257,6 @@ details.regle > summary .res.warn {
 .rg-menu button:hover {
   background: #e3e3fd;
 }
-.rg-corps li {
-  display: block !important;
-  padding: 0 !important;
-  border: 0 !important;
-  margin: 0 !important;
-}
 .rg-corps li > details,
 .rg-corps li > .rg-simple {
   width: 100%;
@@ -2267,16 +2266,9 @@ details.regle > summary .res.warn {
 details.regle > summary .rg-nom {
   min-width: 0;
 }
-.rg-btns {
-  flex: none;
-}
 .rg-btns button {
   padding: 2px 7px !important;
   font-size: 12px !important;
-}
-.rg-simple {
-  padding: 6px 8px;
-  margin-top: 6px;
 }
 .prog-leg {
   display: flex;
@@ -2373,25 +2365,11 @@ details.regle.el > summary .rg-nom {
   font-size: 12.5px;
   color: var(--muted);
 }
-.mini th {
-  white-space: normal;
-}
 .mini th,
 .mini td {
   padding: 4px 8px;
   overflow-wrap: normal;
   word-break: normal;
-}
-.mini th {
-  font-size: var(--th, inherit);
-  font-weight: var(--th-w, 600);
-  font-style: var(--th-i, normal);
-  color: var(--th-c, inherit);
-}
-.mini td {
-  font-weight: var(--td-w, inherit);
-  font-style: var(--td-i, normal);
-  color: var(--td-c, inherit);
 }
 .mini:not(.ligne) {
   width: 100%;
@@ -2402,12 +2380,6 @@ details.regle.el > summary .rg-nom {
 .mini.ligne th,
 .mini.ligne td {
   white-space: nowrap;
-}
-.mini-wrap {
-  padding: 0 6px 8px;
-}
-table.mini {
-  font-size: calc(var(--fs-fiche, 14px) - 1px);
 }
 .fp-corps details.sub {
   border: 1px solid var(--line);
@@ -2453,14 +2425,6 @@ details.regle.el {
   font-size: 14px;
   padding: 8px;
   border: 1px solid var(--line);
-}
-.iti-val {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  background: #fafafa;
 }
 .iti-val > span {
   flex: 1;
