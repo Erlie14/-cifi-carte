@@ -347,8 +347,8 @@ function itiDessiner() {
     </div>` +
     (iti.valide && (opt('iti_aff_exp1', true) !== false || opt('iti_aff_exp2', true) !== false)
       ? `<div class="fp-pied"><p class="vide note">Dans la fenêtre qui s’ouvre, choisissez « Enregistrer au format PDF ».</p>` +
-        `<div class="iti-exp">${opt('iti_aff_exp1', true) === false ? '' : `<button type="button" class="iti-btn2" data-i="exp-syn">${esc(opt('iti_lib_exp1', 'Exporter la liste des étapes'))}</button> `}` +
-        `${opt('iti_aff_exp2', true) === false ? '' : `<button type="button" class="iti-btn2" data-i="exp-comp">${esc(opt('iti_lib_exp2', 'Exporter les étapes et les fiches'))}</button>`}</div></div>`
+        `<div class="iti-exp">${opt('iti_aff_exp1', true) === false ? '' : `<button type="button" class="iti-btn2" data-i="exp-syn">${esc(opt('iti_lib_exp1', 'Exporter l’itinéraire'))}</button> `}` +
+        `${opt('iti_aff_exp2', true) === false ? '' : `<button type="button" class="iti-btn2" data-i="exp-comp">${esc(opt('iti_lib_exp2', 'Exporter l’itinéraire et la fiche des points'))}</button>`}</div></div>`
       : '');
   const cp = itiPanel.querySelector('.fp-corps');
   if (cp) cp.scrollTop = defil; // le panneau ne remonte pas à chaque changement

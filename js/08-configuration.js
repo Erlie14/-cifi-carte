@@ -1290,9 +1290,9 @@ function blocIti() {
     ` +
     `${rangeeIti('Validation', 'iti_lib_valider', 'Valider l’itinéraire')}
     ` +
-    `${rangeeIti('Export court', 'iti_lib_exp1', 'Exporter la liste des étapes', 'iti_aff_exp1')}
+    `${rangeeIti('Export court', 'iti_lib_exp1', 'Exporter l’itinéraire', 'iti_aff_exp1')}
     ` +
-    `${rangeeIti('Export complet', 'iti_lib_exp2', 'Exporter les étapes et les fiches', 'iti_aff_exp2')}</section>
+    `${rangeeIti('Export complet', 'iti_lib_exp2', 'Exporter l’itinéraire et la fiche des points', 'iti_aff_exp2')}</section>
     <section>` +
     `<h3>Étapes</h3>
     <label><input type="checkbox" data-o="iti_niveau"` +
