@@ -8,7 +8,7 @@
 <!--
   Widget carte pour Grist. Organisation des fichiers : voir LISEZMOI.md (partie 3).
   Leaflet et Leaflet.markercluster sont chargés depuis le dossier "lib".
-  grist-plugin-api.js : chargé d'abord depuis le serveur Grist (changez l'adresse si votre instance est différente) ; s'il ne répond pas, on lit la copie de lib/. Pour la créer ou la mettre à jour : ouvrez https://<votre-serveur-grist>/grist-plugin-api.js et enregistrez la page sous ce nom (Ctrl+S).
+  grist-plugin-api.js : chargé depuis le serveur Grist qui affiche le widget (changez l'adresse si votre instance est différente).
 -->
 <link rel="stylesheet" href="./lib/leaflet.css">
 <link rel="stylesheet" href="./lib/MarkerCluster.css">
@@ -16,7 +16,6 @@
 <script src="./lib/leaflet.js"></script>
 <script src="./lib/leaflet.markercluster.js"></script>
 <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-<script>window.grist || document.write('<script src="./lib/grist-plugin-api.js"><\/script>');   // si le serveur Grist ne répond pas, on lit la copie locale (lib/)</script>
 
 <!-- ?v= : numéro de version (VERSION dans js/01-base.js), pour que les navigateurs ne gardent pas d'anciens fichiers en cache -->
 <link rel="stylesheet" href="./css/carte.css?v=238">

@@ -31,7 +31,7 @@ try {
   ok(false, 'erreur de syntaxe : ' + e.message);
 }
 ok(
-  !/\beval\(|new Function|document\.write/.test(SCRIPT),
+  !/\beval\(|new Function|document\.write/.test(SCRIPT + HTML),
   'aucune exécution de code dynamique (eval, new Function, document.write)'
 );
 const adresses = [...new Set(SCRIPT.match(/https?:\/\/[A-Za-z0-9.\-]+/g) || [])],
