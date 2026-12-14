@@ -767,6 +767,34 @@ console.log('5. Ouverture de la configuration');
         T.fmtDate(j12, '[Le] DD') === 'Le 12',
       'formats de date de Grist : jour, mois, année, jour ordinal, nom du jour, texte entre crochets'
     );
+    // Filtres gardés quand on quitte la page Grist puis qu'on y revient
+    globalThis.__stockage = new Map();
+    const avant = T.memoFiltres(true, 'T');
+    Object.keys(T.filtreSel).forEach(c => delete T.filtreSel[c]);
+    T.filtreSel.Type = ['x'];
+    T.sauverFiltres();
+    delete T.filtreSel.Type;
+    T.memoFiltres(false, 'T');
+    T.restaurerFiltres();
+    ok(
+      JSON.stringify(T.filtreSel.Type) === '["x"]',
+      'les filtres choisis sont retrouvés en revenant sur la page (mémoire de l’onglet, propre à chaque personne)'
+    );
+    delete T.filtreSel.Type;
+    globalThis.__stockage.set('cifi-filtres::T', '{"sel":{"__proto__":["a"],"Statut":[1,"b"]},"def":[2,"Actif"]}');
+    T.memoFiltres(false, 'T');
+    T.restaurerFiltres();
+    ok(
+      Object.getPrototypeOf(T.filtreSel) === Object.prototype &&
+        JSON.stringify(T.filtreSel) === '{"Statut":["b"]}' &&
+        T.defAppliques.has('Actif') &&
+        !T.defAppliques.has(2),
+      'des filtres mémorisés mal formés sont ignorés sans risque'
+    );
+    Object.keys(T.filtreSel).forEach(c => delete T.filtreSel[c]);
+    T.defAppliques.clear();
+    T.memoFiltres(...avant);
+    delete globalThis.__stockage;
     delete globalThis.__ecrit;
     delete globalThis.__fetch;
   }
