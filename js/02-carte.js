@@ -90,6 +90,7 @@ barre.addEventListener('click', e => {
       });
   }
 });
+let effacerCommune = null; // retire la commune choisie (utilisé par « Réinitialiser les filtres »)
 const creerCommune = () => {
   const d = L.DomUtil.create('div', 'panel commune');
   d.id = 'commune-ctl';
@@ -107,6 +108,11 @@ const creerCommune = () => {
       contour = null;
     }
     communeZone = null;
+  };
+  effacerCommune = () => {
+    effacer();
+    res.innerHTML = '';
+    d.querySelector('#commune').value = '';
   };
   d.querySelector('#commune').addEventListener('input', e => {
     clearTimeout(tm);
@@ -234,6 +240,7 @@ haut.onAdd = () => {
   d.innerHTML =
     `<div id="reserve" hidden><div id="commune-zone"></div><div id="b-q" class="b-q">` +
     `<input type="search" id="q" placeholder="Rechercher un nom…" aria-label="Rechercher un point">` +
+    `<div id="q-aide" class="q-aide" hidden></div>` +
     `<div id="q-sug" class="sug" role="listbox" style="display:none"></div>` +
     `</div><div id="filtres"></div><div class="count" id="count"></div>
     <div id="b-liste">` +
@@ -245,6 +252,7 @@ haut.onAdd = () => {
     `</div></div><div id="cfg-secours" class="panel"></div>`;
   L.DomEvent.disableClickPropagation(d);
   L.DomEvent.disableScrollPropagation(d);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(ajusterAideRech).observe(d.querySelector('#q')); // largeur connue quand le panneau s'ouvre
   d.querySelector('#q').addEventListener('input', e => {
     recherche = sansAccent(e.target.value.trim());
     sugIdx = -1;
@@ -308,6 +316,11 @@ haut.onAdd = () => {
       Object.keys(filtreSel).forEach(c => delete filtreSel[c]);
       defAppliques.clear();
       filtresParDefaut();
+      const q = document.getElementById('q'); // la recherche par nom et la commune choisie sont aussi effacées
+      if (q) q.value = '';
+      recherche = '';
+      cacherSug();
+      if (effacerCommune) effacerCommune();
       document.getElementById('filtres').innerHTML = filtresBloc();
       appliquerFiltres();
       return;
@@ -514,11 +527,30 @@ function correspondRech(d) {
 function majPlaceholderRech() {
   const q = document.getElementById('q'),
     cols = cfg.recherche.cols.filter(x => x.c);
-  if (q)
-    q.placeholder = opt(
-      'lib_q',
-      cols.length ? 'Rechercher : ' + ['nom'].concat(cols.map(x => x.nom || libel(x.c))).join(', ') + '…' : LIB.q[1]
-    );
+  if (!q) return;
+  q.dataset.ph = opt(
+    'lib_q',
+    cols.length ? 'Rechercher : ' + ['nom'].concat(cols.map(x => x.nom || libel(x.c))).join(', ') + '…' : LIB.q[1]
+  );
+  q.placeholder = q.dataset.ph;
+  ajusterAideRech();
+}
+// Un texte d'aide trop long pour la barre de recherche serait coupé : il est alors affiché en entier sous la barre
+let mesureTxt = null;
+function ajusterAideRech() {
+  const q = document.getElementById('q'),
+    a = document.getElementById('q-aide');
+  if (!q || !a || !q.clientWidth) return; // panneau fermé : on attend qu'il s'ouvre
+  const t = q.dataset.ph || '',
+    cs = window.getComputedStyle(q);
+  mesureTxt = mesureTxt || document.createElement('canvas').getContext('2d');
+  mesureTxt.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const place = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 22; // 22 : croix d'effacement
+  const long = mesureTxt.measureText(t).width > place;
+  q.placeholder = long ? 'Rechercher…' : t;
+  q.title = t;
+  a.textContent = t;
+  a.hidden = !long;
 }
 function appliquerAides() {
   // style de la bulle d'aide au survol
@@ -1135,6 +1167,8 @@ function restaurerFiltres() {
   }
 }
 const filtresModifies = () =>
+  !!recherche ||
+  !!communeZone ||
   Object.keys(filtreSel).some(
     c => !filtresDefs.some(f => f.c === c && f.type === 'oui' && f.def) && (filtreSel[c] || []).length > 0
   ); // un filtre « oui » coché par défaut (coché ou non) ne compte jamais

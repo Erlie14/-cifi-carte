@@ -571,6 +571,7 @@ console.log('5. Ouverture de la configuration');
       ['barre', T.dessinerBarre]
     ])
       essayer(nom, f);
+    T.setRech('');
     T.setOnglet('points');
     essayer('itinéraire', () => {
       T.iti.depart = { lat: 1, lng: 2 };
@@ -660,6 +661,25 @@ console.log('5. Ouverture de la configuration');
     delete T.filtreSel.Type;
     T.appliquerFiltres();
     ok(raz && raz.hidden === true, 'et disparaît quand aucun filtre n’est actif');
+    T.setRech('lyon');
+    T.appliquerFiltres();
+    ok(raz && raz.hidden === false, 'une recherche par nom fait aussi apparaître « Réinitialiser les filtres »');
+    T.setRech('');
+    T.setZone({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0]
+        ]
+      ]
+    });
+    T.appliquerFiltres();
+    ok(raz && raz.hidden === false, 'une commune choisie aussi');
+    T.setZone(null);
+    T.appliquerFiltres();
     const rg = T.norm({
       regles: [
         { couleur: '#fff" onmouseover="x', forme: 'rond" onclick="x', si: [], bulle: {}, pulse: {}, contenu: {} }
