@@ -854,6 +854,43 @@ console.log('5. Ouverture de la configuration');
       T.norm({ prog: { masq: false } }).prog.masq === false && T.norm({}).prog.masq === true,
       'Suivi : la case « Lignes incomplètes » décochée reste décochée'
     );
+    // Suivi : un élément peut suivre un filtre de la carte (lignes de la valeur choisie, sinon lignes « tous »)
+    {
+      T.refTabs.Real = new Map([
+        [1, { id: 1, Service: 'DDPP', Taux: 40, Dep: '' }],
+        [2, { id: 2, Service: 'DDPP', Taux: 20, Dep: 'Lyon' }],
+        [3, { id: 3, Service: 'DREAL', Taux: 80, Dep: 'Lyon' }]
+      ]);
+      const I = T.norm({
+          prog: {
+            pages: [{ nom: 'P', elts: [{ tab: 'Real', cn: 'Service', cv: 'Taux', flt: 'Ville', fltCol: 'Dep' }] }]
+          }
+        }).prog.pages[0].elts[0],
+        P = { lien: '' },
+        noms = () =>
+          [...T.progBarres(I, P).html.matchAll(/class="prog-l" data-g="([^"]*)"/g)]
+            .map(m => m[1])
+            .sort()
+            .join(',');
+      ok(
+        I.flt === 'Ville' && I.fltCol === 'Dep',
+        'Suivi : le filtre suivi par un élément est gardé dans la configuration'
+      );
+      const av = T.filtreSel.Ville;
+      delete T.filtreSel.Ville;
+      ok(
+        noms() === 'DDPP',
+        'Suivi : sans valeur choisie dans le filtre, seules les lignes sans valeur (total) sont montrées'
+      );
+      T.filtreSel.Ville = ['Lyon'];
+      ok(
+        noms() === 'DDPP,DREAL' && /Filtre : Lyon/.test(T.progBarres(I, P).html),
+        'Suivi : avec « Lyon » choisi, seules les lignes de Lyon sont montrées, et le filtre est rappelé'
+      );
+      if (av === undefined) delete T.filtreSel.Ville;
+      else T.filtreSel.Ville = av;
+      delete T.refTabs.Real;
+    }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),

@@ -456,6 +456,8 @@ const nInd = i => {
     cv: '',
     grp: String(i.grp || ''), // table lue (calculs faits dans Grist), colonne du nom, colonne du pourcentage, colonne des points pour le clic
     texte: String(i.texte || ''),
+    flt: String(i.flt || ''), // filtre de la carte qui agit sur l'élément, et colonne de la table comparée à sa valeur
+    fltCol: String(i.fltCol || ''),
     reste: i.reste === true,
     couleurReste: hex(i.couleurReste) || '#e1000f',
     leg: i.leg !== false,

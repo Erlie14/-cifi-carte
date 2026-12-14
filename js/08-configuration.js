@@ -1055,6 +1055,20 @@ function blocProg() {
             }
       <label>Colonne des points correspondant à la barre (pour le lien vers la carte) ` +
             `${selV(`${A} data-f="grp"`, x.grp, 'Aucune (pas de lien)')}</label>
+      <label>Filtre de la carte qui agit sur cet élément ${selectHtml(
+        `${A} data-f="flt"`,
+        cfg.filtres
+          .filter(f => f.c && (f.type === 'unique' || f.type === 'multi'))
+          .map(f => [f.c, f.nom || libel(f.c)]),
+        x.flt,
+        'Aucun'
+      )}</label>
+      ` +
+            (x.flt
+              ? `<label>Colonne de la table comparée au filtre ${selectHtml(`${A} data-f="fltCol"`, colsT, x.fltCol, 'Colonne…')}</label>
+      <p class="vide note">Quand une valeur est choisie dans ce filtre, seules les lignes où cette colonne a la même valeur s’affichent. Sans valeur choisie, ce sont les lignes où elle est vide (ex. le total de tous les départements).</p>`
+              : '') +
+            `
       <label>Description (facultatif) <input type="text" ` +
             `${A} data-f="texte" value="${esc(x.texte)}" placeholder="Texte affiché sous le titre" style="max-width:260px">` +
             `</label>
@@ -2230,6 +2244,7 @@ modal.addEventListener('change', e => {
           X.cn = '';
           X.cv = '';
           X.grp = '';
+          X.fltCol = '';
         }
       }
       break;
@@ -2356,7 +2371,7 @@ modal.addEventListener('change', e => {
       a === 'pg-lien' ||
       a === 'pg-tri' ||
       (a === 'disp' && ['unif', 'sens'].includes(t.dataset.f)) ||
-      (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) ||
+      (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv', 'flt'].includes(t.dataset.f)) ||
       (a === 'fl' && ['type', 'tous', 'bouton', 'fond-on', 'coul-on'].includes(t.dataset.f)) ||
       (a === 'st' && /-on$/.test(t.dataset.f)) ||
       (a === 'lie' && /-on$/.test(t.dataset.f)) ||
