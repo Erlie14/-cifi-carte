@@ -1,5 +1,5 @@
 // Constantes, outils de mise en forme, lecture et normalisation de la configuration, règles d'affichage des points.
-const VERSION = '236';
+const VERSION = '237';
 const peutModifier = !/[?&]readonly=(1|true)/i.test(location.search);
 const FORMES = ['rond', 'goutte', 'carre', 'losange', 'triangle'],
   FORMES_LIB = { rond: 'Rond', goutte: 'Goutte', carre: 'Carré', losange: 'Losange', triangle: 'Triangle' };
@@ -477,6 +477,7 @@ const nPage = (g, i) => (
         .trim()
         .slice(0, 60) || 'Page ' + (i + 1),
     o: g.o === true,
+    lien: typeof g.lien === 'string' ? g.lien.slice(0, 120) : '', // texte du lien propre à la page ; vide = texte général
     elts: (Array.isArray(g.elts) ? g.elts : []).map(nInd)
   }
 ); // une page = un bouton du panneau ; ses éléments sont des barres ou un tableau

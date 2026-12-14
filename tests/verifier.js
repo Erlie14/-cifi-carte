@@ -787,6 +787,15 @@ console.log('5. Ouverture de la configuration');
         T.fmtDate(j12, '[Le] DD') === 'Le 12',
       'formats de date de Grist : jour, mois, année, jour ordinal, nom du jour, texte entre crochets'
     );
+    {
+      const pg = T.norm({
+        prog: { pages: [{ nom: 'A', lien: 'Voir le réalisé' }, { nom: 'B' }, { nom: 'C', lien: 'x'.repeat(300) }] }
+      }).prog.pages;
+      ok(
+        pg[0].lien === 'Voir le réalisé' && pg[1].lien === '' && pg[2].lien.length === 120,
+        'Suivi : texte du lien propre à chaque page (vide = texte général), longueur limitée'
+      );
+    }
     // Style de Grist repris dans l'en-tête du popup et de la fiche, et règles de style conditionnel
     {
       const av = T.memoFiltres(false, 'W'),

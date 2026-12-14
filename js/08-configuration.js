@@ -1107,9 +1107,18 @@ function blocProg() {
             `<span class="rg-nom">${esc(g.nom)}</span><small class="res">${g.elts.length} élément` +
               `${g.elts.length > 1 ? 's' : ''}</small><span class="rg-btns">${btn('pg-up', `data-i="${p}"`, '▲', 'Monter')}` +
               `${btn('pg-down', `data-i="${p}"`, '▼', 'Descendre')}${btn('pg-del', `data-i="${p}"`, ICO_SUPPR, 'Supprimer la page')}</span>`,
-            `<div class="rg-l2"><input type="text" data-a="pg-nom" data-i="${p}" value="` +
-              `${esc(g.nom)}" placeholder="Nom de la page (affiché sur le bouton)" aria-label="Nom de la page">` +
-              `</div>${g.elts.map(x => elt(x, k++)).join('')}<button type="button" class="rg-ajout" data-a="pi-add" data-i="` +
+            lig(
+              'Nom de la page',
+              `<input type="text" data-a="pg-nom" data-i="${p}" value="${esc(g.nom)}" placeholder="affiché sur le bouton" style="flex:1;min-width:120px" aria-label="Nom de la page">`,
+              ' rg-lgl'
+            ) +
+              lig(
+                'Texte du lien',
+                `<input type="text" data-a="pg-lien" data-i="${p}" value="${esc(g.lien)}" maxlength="120" ` +
+                  `placeholder="vide : « ${esc(P.lien || 'aucun lien')} »" style="flex:1;min-width:120px" aria-label="Texte du lien sous les barres de cette page">`,
+                ' rg-lgl'
+              ) +
+              `${g.elts.map(x => elt(x, k++)).join('')}<button type="button" class="rg-ajout" data-a="pi-add" data-i="` +
               `${p}">+ Ajouter un élément</button>`
           )
         )
@@ -1322,7 +1331,7 @@ function blocLiens() {
   // texte (ou emoji) du lien sous chaque barre, et sa position
   const P = cfg.prog;
   return (
-    `<p class="vide note">Ce lien, sous chaque barre, affiche sur la carte uniquement les points de cette barre. Il faut pour cela choisir la colonne des points. Les filtres sont désactivés pendant ce temps. Laissez vide pour ne pas afficher de lien.</p>
+    `<p class="vide note">Ce lien, sous chaque barre, affiche sur la carte uniquement les points de cette barre. Il faut pour cela choisir la colonne des points. Les filtres sont désactivés pendant ce temps. Laissez vide pour ne pas afficher de lien. Chaque page peut avoir son propre texte : voir le réglage de la page, sous son nom.</p>
     <label>Texte du lien <input type="text" data-a="pg" data-f="lien" value="` +
     `${esc(P.lien)}" placeholder="ex. ${esc(LIEN_DEF)} ou 🗺️" maxlength="120">` +
     `</label>
@@ -2182,6 +2191,11 @@ modal.addEventListener('change', e => {
       if (g) g.nom = t.value.slice(0, 60);
       break;
     }
+    case 'pg-lien': {
+      const g = cfg.prog.pages[+t.dataset.i];
+      if (g) g.lien = t.value.slice(0, 120);
+      break;
+    }
     case 'pp': {
       const X = cfg.prog.inds[+t.dataset.i];
       if (X) {
@@ -2291,6 +2305,7 @@ modal.addEventListener('change', e => {
       (a === 'eh' && t.dataset.f === 'fond') ||
       (a === 'et' && ['couleur', 'contenu'].includes(t.dataset.f)) ||
       a === 'pg-nom' ||
+      a === 'pg-lien' ||
       a === 'pg-tri' ||
       (a === 'disp' && ['unif', 'sens'].includes(t.dataset.f)) ||
       (a === 'pi' && ['forme', 'reste', 'grp', 'val', 'tab', 'cn', 'cv'].includes(t.dataset.f)) ||
