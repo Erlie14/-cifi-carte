@@ -33,7 +33,10 @@ grist.onOptions(o => {
 grist.onRecords((records, mappings) => {
   lastRec = records;
   lastMap = mappings;
-  if (!allCols.length) allCols = Object.keys(records[0] || {}).filter(k => k !== 'id' && k !== 'manualSort');
+  if (!allCols.length)
+    allCols = Object.keys(records[0] || {}).filter(
+      k => k !== 'id' && k !== 'manualSort' && !k.startsWith('gristHelper_')
+    );
   if (!donnees.size) construire();
   maj();
 });
@@ -151,7 +154,7 @@ async function chargerTable() {
     if (!tid) tid = await grist.selectedTable.getTableId();
     if (!docNom && grist.docApi.getDocName) docNom = await grist.docApi.getDocName().catch(() => '');
     const t = await grist.docApi.fetchTable(tid),
-      cols = Object.keys(t).filter(k => k !== 'id' && k !== 'manualSort' && !k.startsWith('gristHelper_')),
+      cols = Object.keys(t).filter(k => k !== 'id' && k !== 'manualSort'), // les colonnes d'aide de Grist sont gardées : elles disent quelle règle de style conditionnel s'applique
       m = new Map();
     t.id.forEach((id, k) => {
       const o = {};
@@ -160,7 +163,7 @@ async function chargerTable() {
       });
       m.set(id, o);
     });
-    allCols = cols;
+    allCols = cols.filter(k => !k.startsWith('gristHelper_')); // mais elles ne sont pas proposées dans la configuration
     donnees = m;
     refTabs[tid] = m;
     erreurAcces = '';

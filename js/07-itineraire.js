@@ -562,7 +562,7 @@ function itiFeuille(complete) {
         .map((x, k) => {
           const m = x.id !== undefined ? marqueurs.get(x.id) : null;
           return m
-            ? `<section class="ip-page">${(eh => `<div class="fp-tete ip-fiche-tete" style="--niv:${m._cifi.style.couleur};` + `${eh.st}"><span class="ip-n">${k + 1}</span><h2 style="${eh.ts}">${esc(eh.titre)}</h2>` + `${eh.sous ? `<div class="sous">${esc(eh.sous)}</div>` : ''}${eh.etiq}</div>`)(enteteDe(m._cifi, 'fiche'))}<div class="fp-corps">` +
+            ? `<section class="ip-page">${(eh => `<div class="fp-tete ip-fiche-tete" style="--niv:${m._cifi.style.couleur};` + `${eh.st}"><span class="ip-n">${k + 1}</span><h2 style="${eh.ts}">${eh.titreH}</h2>` + `${eh.sous ? `<div class="sous">${eh.sousH}</div>` : ''}${eh.etiq}</div>`)(enteteDe(m._cifi, 'fiche'))}<div class="fp-corps">` +
                 `${ficheOuverte(m._cifi)}</div></section>`
             : '';
         })
