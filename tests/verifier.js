@@ -814,39 +814,38 @@ console.log('5. Ouverture de la configuration');
         'tableau lié : couleur du champ et de la valeur, seulement une vraie couleur'
       );
     }
-    // Mission validée : une ligne par établissement dans la table choisie, seulement si elle est réglée
+    // Itinéraire validé : une ligne par point dans la table choisie, seulement si elle est réglée
     {
-      T.labelsT.Missions = { Siret: 'Siret', Quand: 'Quand', Ordre: 'Ordre' };
-      T.typesT.Missions = { Siret: 'Text', Quand: 'DateTime:Europe/Paris', Ordre: 'Int' };
+      T.labelsT.Itineraires = { Point: 'Point' };
+      T.typesT.Itineraires = { Point: 'Text' };
       const ids = [...T.marq.keys()].slice(0, 2);
       T.iti.ids = ids.slice();
       globalThis.__actions = [];
       T.setOpts({});
       await T.itiEnregistrer();
-      ok(globalThis.__actions.length === 0, 'mission validée : rien n’est écrit tant qu’aucune table n’est choisie');
-      T.setOpts({ iti_enr_table: 'Missions', iti_enr_siret: 'Siret', iti_enr_date: 'Quand', iti_enr_ordre: 'Ordre' });
+      ok(globalThis.__actions.length === 0, 'itinéraire validé : rien n’est écrit tant qu’aucune table n’est choisie');
+      T.setOpts({ iti_enr_table: 'Itineraires', iti_enr_siret: 'Point' });
       await T.itiEnregistrer();
       const [[act, tab, rid, champs]] = globalThis.__actions[0] || [[]];
       ok(
         act === 'BulkAddRecord' &&
-          tab === 'Missions' &&
+          tab === 'Itineraires' &&
           rid.length === 2 &&
-          JSON.stringify(champs.Siret) === JSON.stringify(ids.map(i => T.marq.get(i)._cifi.nom)) &&
-          champs.Quand[0] === champs.Quand[1] &&
-          JSON.stringify(champs.Ordre) === '[1,2]',
-        'mission validée : une ligne par établissement, même date de validation, numéro d’étape'
+          JSON.stringify(champs.Point) === JSON.stringify(ids.map(i => T.marq.get(i)._cifi.nom)) &&
+          Object.keys(champs).length === 1,
+        'itinéraire validé : une ligne par point, dans l’ordre des étapes, seule la colonne choisie est remplie'
       );
       globalThis.__refus = true;
       await T.itiEnregistrer();
-      ok(/non enregistrée/.test(T.msgTxt), 'écriture refusée par Grist : message « mission non enregistrée »');
-      T.setOpts({ iti_enr_table: 'Inconnue', iti_enr_siret: 'Siret' });
+      ok(/non enregistré/.test(T.msgTxt), 'écriture refusée par Grist : message « itinéraire non enregistré »');
+      T.setOpts({ iti_enr_table: 'Inconnue', iti_enr_siret: 'Point' });
       globalThis.__actions = [];
       await T.itiEnregistrer();
-      ok(globalThis.__actions.length === 0, 'table des missions supprimée : aucune écriture');
+      ok(globalThis.__actions.length === 0, 'table des itinéraires supprimée : aucune écriture');
       delete globalThis.__refus;
       delete globalThis.__actions;
-      delete T.labelsT.Missions;
-      delete T.typesT.Missions;
+      delete T.labelsT.Itineraires;
+      delete T.typesT.Itineraires;
       T.iti.ids = [];
       T.setOpts({});
     }

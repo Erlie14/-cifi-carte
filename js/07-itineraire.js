@@ -540,7 +540,7 @@ function infosEtape(d) {
   );
 }
 function itiFeuille(complete) {
-  // feuille d'export : la mission dans l'ordre (départ, étapes, arrivée), avec le contenu du popup, puis (programmation complète) la fiche de chaque point
+  // feuille d'export : l'itinéraire dans l'ordre (départ, étapes, arrivée), avec le contenu du popup, puis (programmation complète) la fiche de chaque point
   const stops = [];
   if (iti.depart) stops.push({ id: iti.departId, lib: iti.departLib || 'Point choisi sur la carte' });
   iti.ids.forEach(id => stops.push({ id, lib: nomDe(id) }));
@@ -737,15 +737,8 @@ itiPanel.addEventListener('click', e => {
   }
   itiDessiner();
 });
-// À la validation : une ligne par établissement de l'itinéraire dans la table choisie (onglet Itinéraire des réglages).
+// À la validation : une ligne par point de l'itinéraire dans la table choisie (onglet Itinéraire des réglages).
 // C'est la seule écriture du widget dans les données, et seulement dans cette table.
-function valeurDate(tn, c, ms) {
-  const t = (typesT[tn] || {})[c] || '',
-    d = new Date(ms);
-  if (t === 'Date') return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 1000; // jour local, stocké à minuit UTC comme dans Grist
-  if (t.startsWith('DateTime')) return Math.floor(ms / 1000);
-  return d.toLocaleString('fr-FR');
-}
 async function itiEnregistrer() {
   const tn = opt('iti_enr_table', ''),
     cs = opt('iti_enr_siret', ''),
@@ -753,10 +746,10 @@ async function itiEnregistrer() {
     cols = colsDe(tn);
   if (!tn || !cs) return;
   if (!tablesDispo().includes(tn) || !cols.includes(cs)) {
-    bandeau('Mission non enregistrée : la table ou la colonne choisie dans les réglages n’existe plus.', 9000);
+    bandeau('Itinéraire non enregistré : la table ou la colonne choisie dans les réglages n’existe plus.', 9000);
     return;
   }
-  const ids = [...new Set([iti.departId, ...iti.ids, iti.arriveeId])].filter(id => marqueurs.has(id)); // établissements seulement, pas les adresses
+  const ids = [...new Set([iti.departId, ...iti.ids, iti.arriveeId])].filter(id => marqueurs.has(id)); // points de la carte seulement, pas les adresses
   if (!ids.length) return;
   const t = (typesT[tn] || {})[cs] || '',
     val = id => {
@@ -764,18 +757,13 @@ async function itiEnregistrer() {
       const v = src ? marqueurs.get(id)._cifi.vals[src] : marqueurs.get(id)._cifi.nom;
       return t === 'Numeric' || t === 'Int' ? v : String(v ?? '');
     },
-    champs = { [cs]: ids.map(val) },
-    maintenant = Date.now(),
-    cd = opt('iti_enr_date', ''),
-    co = opt('iti_enr_ordre', '');
-  if (cd && cols.includes(cd)) champs[cd] = ids.map(() => valeurDate(tn, cd, maintenant));
-  if (co && cols.includes(co)) champs[co] = ids.map((_, k) => k + 1);
+    champs = { [cs]: ids.map(val) }; // lignes ajoutées dans l'ordre des étapes : la date et l'ordre se calculent dans Grist
   try {
     await grist.docApi.applyUserActions([['BulkAddRecord', tn, ids.map(() => null), champs]]);
-    bandeau(`Mission enregistrée : ${ids.length} établissement(s) ajouté(s) dans « ${joli(tn)} ».`, 6000, 'info');
+    bandeau(`Itinéraire enregistré : ${ids.length} point(s) ajouté(s) dans « ${joli(tn)} ».`, 6000, 'info');
   } catch (e) {
     bandeau(
-      `Mission non enregistrée dans « ${joli(tn)} » : ${(e && e.message) || e}. Vérifiez que vous avez le droit de modifier le document.`,
+      `Itinéraire non enregistré dans « ${joli(tn)} » : ${(e && e.message) || e}. Vérifiez que vous avez le droit de modifier le document.`,
       12000
     );
   }
