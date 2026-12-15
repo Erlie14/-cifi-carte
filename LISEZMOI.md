@@ -16,7 +16,7 @@ cifi-carte/
 ├── js/             ← 2. code du widget (8 fichiers, voir partie 3)
 ├── css/carte.css   ← 3. styles du widget
 ├── lib/            ← 4. bibliothèques Leaflet et API Grist (copies locales, déjà fournies)
-├── LISEZMOI.md     ← 5. ce document
+├── LISEZMOI.md     ← 5. ce document (README.md : le résumé en quelques lignes)
 └── tests/          ← 6. outils de relecture : vérifications automatiques et réglages Prettier
                          (non nécessaires à la publication)
 ```
