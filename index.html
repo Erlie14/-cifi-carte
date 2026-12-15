@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte</title>
+
+<!--
+  Widget carte pour Grist. Organisation des fichiers : voir LISEZMOI.md (partie 3).
+  Leaflet et Leaflet.markercluster sont chargés depuis le dossier "lib".
+  grist-plugin-api.js : chargé d'abord depuis le serveur Grist (changez l'adresse si votre instance est différente) ; s'il ne répond pas, on lit la copie de lib/. Pour la créer ou la mettre à jour : ouvrez https://<votre-serveur-grist>/grist-plugin-api.js et enregistrez la page sous ce nom (Ctrl+S).
+-->
+<link rel="stylesheet" href="./lib/leaflet.css">
+<link rel="stylesheet" href="./lib/MarkerCluster.css">
+<link rel="stylesheet" href="./lib/MarkerCluster.Default.css">
+<script src="./lib/leaflet.js"></script>
+<script src="./lib/leaflet.markercluster.js"></script>
+<script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+<script>window.grist || document.write('<script src="./lib/grist-plugin-api.js"><\/script>');   // si le serveur Grist ne répond pas, on lit la copie locale (lib/)</script>
+
+<!-- ?v= : numéro de version (VERSION dans js/01-base.js), pour que les navigateurs ne gardent pas d'anciens fichiers en cache -->
+<link rel="stylesheet" href="./css/carte.css?v=242">
+</head>
+<body>
+<div id="map"></div>
+<div id="msg"></div>
+<aside id="fiche-panel" aria-label="Fiche du point" aria-hidden="true"></aside>
+
+<script src="./js/01-base.js?v=242"></script>
+<script src="./js/02-carte.js?v=242"></script>
+<script src="./js/03-fiches.js?v=242"></script>
+<script src="./js/04-grist.js?v=242"></script>
+<script src="./js/05-interface.js?v=242"></script>
+<script src="./js/06-suivi.js?v=242"></script>
+<script src="./js/07-itineraire.js?v=242"></script>
+<script src="./js/08-configuration.js?v=242"></script>
+</body>
+</html>
