@@ -18,7 +18,7 @@ function champTape(d) {
   return x ? `<small>${esc(fmt(x.c, d.vals[x.c]) ?? '')}</small>` : '';
 }
 function majSug() {
-  // propose, pendant la frappe, les établissements qui correspondent (déjà chargés : aucune requête externe)
+  // propose, pendant la frappe, les points qui correspondent (déjà chargés : aucune requête externe)
   const z = document.getElementById('q-sug');
   if (!z) return;
   const q = recherche;

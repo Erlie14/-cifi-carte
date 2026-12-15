@@ -32,7 +32,7 @@ Déposez tout le dossier `cifi-carte` sur un espace qui sert des pages web stati
 - **HTTPS obligatoire.**
 - **Affichage dans un cadre autorisé** : Grist affiche le widget dans un iframe. Le serveur ne doit pas envoyer `X-Frame-Options: DENY`, ni une directive CSP `frame-ancestors` qui exclurait `https://grist.numerique.gouv.fr`.
 - **Accès sans authentification** depuis le navigateur des utilisateurs (le widget est chargé par leur navigateur).
-- **Services externes** : les utilisateurs doivent pouvoir joindre `https://data.geopf.fr` (Géoplateforme IGN : fonds de carte, recherche d'adresse, calcul d'itinéraire) et `https://geo.api.gouv.fr` (recherche de commune). Ce sont les seuls serveurs auxquels le widget envoie des requêtes (liste `HOTES_OK` dans `js/01-base.js`). Pour utiliser vos propres tuiles, modifiez `geopf` et `fonds` au début de `js/01-base.js`.
+- **Services externes** : les utilisateurs doivent pouvoir joindre `https://data.geopf.fr` (Géoplateforme IGN : fonds de carte, recherche d'adresse, calcul d'itinéraire) et `https://geo.api.gouv.fr` (recherche de commune). Ce sont les seuls serveurs auxquels le widget envoie des requêtes (liste `HOTES_OK` dans `js/01-base.js`), en plus du chargement de `grist-plugin-api.js` depuis le serveur Grist (copie de secours dans `lib/` s'il ne répond pas). Pour utiliser vos propres tuiles, modifiez `geopf` et `fonds` au début de `js/01-base.js`.
 - **Adresse de Grist** : `index.html` charge `https://grist.numerique.gouv.fr/grist-plugin-api.js`. Si une autre instance est utilisée, modifiez cette ligne.
 
 ### Mise à jour
@@ -55,7 +55,9 @@ Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les u
 - Pour relier la carte à une fiche détaillée : sur le widget carte, utilisez « Sélectionner par » avec l'autre widget. Un clic sur un point sélectionne alors la ligne correspondante.
 - Les colonnes affichées dans le popup et la fiche se choisissent dans la configuration (onglet « Popup et fiche »).
 - Les filtres choisis sont gardés tant que l'onglet Grist reste ouvert : on peut aller sur une autre page du document et revenir sans les perdre. Ils sont propres à chaque personne et ne modifient pas le document ; « Réinitialiser les filtres » revient aux filtres de départ.
-- **Garder une trace des itinéraires programmés** : créez une table (ex. « Itinéraires ») avec une colonne pour le point (texte, ou référence vers la table de la carte) et une case « Vu » à cocher au retour. Choisissez-la dans la configuration, onglet Itinéraire, « Enregistrer les itinéraires programmés ». Chaque clic sur le bouton de validation y ajoute une ligne par point, dans l'ordre des étapes. Pour la date, ajoutez une colonne Date et heure remplie par Grist à la création de la ligne (formule `NOW()` appliquée aux nouvelles lignes).
+- **Garder une trace des itinéraires programmés** : créez une table (ex. « Itinéraires ») avec une colonne pour le point (texte, ou référence vers la table de la carte) et une case « Vu » à cocher au retour. Choisissez-la dans la configuration, onglet Itinéraire, « Enregistrer les itinéraires programmés ». Chaque clic sur le bouton de validation y ajoute une ligne par point, dans l'ordre des étapes. Pour savoir quand et par qui, ajoutez deux colonnes remplies par Grist à la création de la ligne (« Définir la formule d'initialisation », appliquée aux nouveaux enregistrements, pas aux modifications) :
+  - « Validé le » (Date et heure) : `NOW()` ;
+  - « Validé par » (Texte) : `user.Name` (ou `user.Email`).
 - Les points sans latitude/longitude valides ne s'affichent pas ; leur nombre est indiqué en haut à gauche.
 
 ### En cas de problème
@@ -63,6 +65,7 @@ Remplacez sur le serveur `index.html` **et** les dossiers `css/` et `js/`. Les u
 |---|---|
 | Le widget reste blanc | L'adresse est incorrecte, ou les dossiers `js`, `css` ou `lib` sont mal publiés |
 | Message « Associez les colonnes » | Les colonnes nom, latitude, longitude ne sont pas encore choisies |
+| Message « Le lien avec Grist n'a pas pu se charger » | `grist-plugin-api.js` n'a pu être lu ni depuis le serveur Grist ni depuis `lib/` : vérifiez que `lib/` est bien publié |
 | Fond de carte gris | `data.geopf.fr` est bloqué sur le réseau |
 | Aucun point | Latitude et longitude vides, ou inversées, ou au mauvais format (texte avec virgule) |
 | Tous les points ont la même couleur | Aucune règle d'affichage ne s'applique : voir l'onglet « Points » de la configuration |

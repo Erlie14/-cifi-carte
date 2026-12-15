@@ -1340,7 +1340,7 @@ function blocEnrIti() {
       ? lig('Colonne à remplir', selT('iti_enr_siret', 'Choisir…'), ' rg-lgl') +
         lig('avec la valeur de', selCol('data-o="iti_enr_src"', opt('iti_enr_src', ''), 'Nom du point'), ' rg-lgl') +
         `<p class="vide note">Si la colonne à remplir est une référence vers la table de la carte, la ligne du point y est reliée directement.</p>` +
-        `<p class="vide note">Les lignes sont ajoutées dans l’ordre des étapes. Pour la date, ajoutez dans Grist une colonne Date et heure remplie à la création de la ligne.</p>`
+        `<p class="vide note">Les lignes sont ajoutées dans l’ordre des étapes. Pour savoir quand et par qui, ajoutez dans Grist des colonnes remplies à la création de la ligne (formules NOW() et user.Name).</p>`
       : '') +
     `</section>`
   );
